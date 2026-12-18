@@ -109,6 +109,26 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 .mapbox .ln{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .mapbox text{font:700 12px "IBM Plex Sans KR",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--map);stroke-width:4px;stroke-linejoin:round}
 .mapbox .tg2 text{fill:#fff;stroke:none;font-size:10px}
+.line-choice{display:flex;align-items:center;gap:8px;width:100%;min-height:42px;padding:8px 10px;border:1px solid var(--rule);border-radius:5px;background:var(--sf);color:var(--ink);text-align:left;font-size:13px;font-weight:500}
+.line-choice:active{background:var(--soft)}
+.line-choice i{display:inline-block;width:11px;height:11px;border-radius:50%;flex:none}
+.line-choice .line-arrow{margin-left:auto;color:var(--mute);font-size:18px;line-height:1}
+.line-map-head{display:flex;align-items:center;gap:10px;margin-top:14px}
+.line-map-head .h1{margin:0}
+.line-map-badge{display:inline-flex;align-items:center;justify-content:center;min-width:42px;height:28px;padding:0 9px;border-radius:15px;color:#fff;font-size:12px;font-weight:700;white-space:nowrap}
+.line-map-box{margin-top:14px;overflow-x:auto;overflow-y:hidden;max-width:100%;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.line-map-box svg{width:auto;max-width:none;height:auto;display:block}
+.line-map-box .line-station-dot{fill:var(--sf);stroke:var(--line-color);stroke-width:2.5}
+.line-map-box .line-transfer-dot{fill:var(--line-color);stroke:var(--case);stroke-width:2}
+.line-map-box .line-label{font:700 11px "IBM Plex Sans KR",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--map);stroke-width:4.5px;stroke-linejoin:round}
+.line-map-box .line-route-name{font:700 12px "IBM Plex Sans KR",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--map);stroke-width:4px}
+.line-map-box .line-label-guide{stroke:var(--maprd);stroke-width:1.2}
+.line-map-box .line-route-separator{stroke:var(--maprd);stroke-width:1;stroke-dasharray:3 5}
+.line-stations-group{margin-top:14px;padding:13px 12px;background:var(--sf);border:1px solid var(--rule);border-radius:6px}
+.line-stations-group h4{margin:0 0 10px;font-size:13px}
+.station-pills{display:flex;flex-wrap:wrap;gap:6px}
+.station-pill{padding:5px 8px;border:1px solid var(--rule);border-radius:4px;background:var(--soft);font-size:12px;color:var(--ink)}
+.station-pill.transfer{border-color:var(--line-color);font-weight:700}
   </style>
 </head>
 <body>
@@ -194,6 +214,21 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
           <button type="button" class="alt" id="restartRouteBtn">새 경로 찾기</button>
         </div>
       </div>
+    </section>
+
+    <section class="screen" id="screen-lineMap">
+      <div class="line-map-head">
+        <span class="line-map-badge" id="lineMapBadge"></span>
+        <h1 class="h1" id="lineMapTitle">노선도</h1>
+      </div>
+      <p class="hint" id="lineMapMeta"></p>
+      <div class="mapbox line-map-box" id="lineMapBox"></div>
+      <p class="note">역 순서에 맞춰 모든 역 이름을 표시했어요. 노선도가 길면 좌우로 밀어서 끝까지 확인하세요.</p>
+      <div class="sec">
+        <h3>역 순서</h3>
+        <div id="lineStationList"></div>
+      </div>
+      <button type="button" class="alt" id="lineMapBackBtn">다른 호선 보기</button>
     </section>
 
     <section class="screen" id="screen-settings">
@@ -760,6 +795,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
     const state = {
       mode: "minTransfer",
       currentRoute: null,
+      currentLine: null,
       activeTransferIdx: 0,
       currentStepIdx: 0
     };
@@ -768,6 +804,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
       search: document.getElementById("screen-search"),
       summary: document.getElementById("screen-summary"),
       nav: document.getElementById("screen-nav"),
+      lineMap: document.getElementById("screen-lineMap"),
       settings: document.getElementById("screen-settings")
     };
 
@@ -804,6 +841,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
       Object.values(screens).forEach((s) => s.classList.remove("active"));
       screens[name].classList.add("active");
       headerBackBtn.classList.toggle("hidden", name === "search");
+      headerBackBtn.textContent = name === "lineMap" ? "노선 목록" : "처음으로";
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -1204,6 +1242,106 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
       box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="경로 노선도"><defs><pattern id="gr" width="34" height="34" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)"><path d="M34 0H0V34" class="gp"/></pattern></defs><rect width="${W}" height="${H}" fill="url(#gr)"/>${lines}${arrows}${dots}${pills}${labels}${tags}</svg>`;
     }
 
+    function openLineMap(line) {
+      state.currentLine = line;
+      const color = getLineColor(line);
+      $("lineMapBadge").textContent = line;
+      $("lineMapBadge").style.background = color;
+      $("lineMapTitle").textContent = `${line} 노선도`;
+      showScreen("lineMap");
+      renderLineMap(line);
+    }
+
+    function renderLineMap(line) {
+      const box = $("lineMapBox");
+      const color = getLineColor(line);
+      const routes = Object.entries(LINE_SEQUENCES)
+        .filter(([key]) => normalizeLineName(key) === line)
+        .map(([key, stations]) => ({ key, stations }));
+      const allNames = [...new Set(routes.flatMap((route) => route.stations))];
+      const displayedStopCount = routes.reduce((total, route) => total + route.stations.length, 0);
+      $("lineMapMeta").textContent = `${displayedStopCount}개 역 표기 · 고유 역 ${allNames.length}개${routes.length > 1 ? ` · 본선 및 지선 ${routes.length}개 구간` : ""}`;
+
+      if (!routes.length || !allNames.length) {
+        box.textContent = "이 노선의 역 정보를 찾을 수 없어요.";
+        return;
+      }
+
+      // 역을 생략하거나 좌표가 없는 역끼리 겹치지 않도록, 역 순서대로
+      // 일정 간격을 둔 가로형 도식으로 그립니다. 긴 노선은 좌우 스크롤로 봅니다.
+      const stationGap = 88;
+      const left = 64;
+      const right = 64;
+      const rowHeight = 166;
+      const maxStops = Math.max(...routes.map((route) => route.stations.length));
+      const width = Math.max(360, left + right + Math.max(0, maxStops - 1) * stationGap);
+      const height = routes.length * rowHeight + 12;
+      const fmt = (value) => Number(value).toFixed(1);
+      const escapeSvg = (value) => String(value).replace(/[&<>"']/g, (ch) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;"
+      })[ch]);
+
+      let backgrounds = "";
+      let paths = "";
+      let guides = "";
+      let dots = "";
+      let stationLabels = "";
+      let routeTitles = "";
+      const transferNames = new Set(allNames.filter((name) => (STATIONS_MAP[name]?.lines.size || 0) > 1));
+
+      routes.forEach((route, routeIndex) => {
+        const rowTop = 8 + routeIndex * rowHeight;
+        const centerY = rowTop + 82;
+        const points = route.stations.map((name, index) => [left + index * stationGap, centerY]);
+        const labelRouteName = route.key === line ? "본선" : `${route.key.slice(line.length + 1)} 지선`;
+        routeTitles += `<text x="14" y="${fmt(rowTop + 17)}" class="line-route-name">${escapeSvg(labelRouteName)} · ${route.stations.length}개 역</text>`;
+        if (routeIndex > 0) {
+          backgrounds += `<line x1="8" y1="${fmt(rowTop)}" x2="${fmt(width - 8)}" y2="${fmt(rowTop)}" class="line-route-separator"/>`;
+        }
+
+        const pointString = points.map(([x, y]) => `${fmt(x)},${fmt(y)}`).join(" ");
+        paths += `<polyline points="${pointString}" fill="none" stroke="var(--case)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>`;
+        paths += `<polyline points="${pointString}" fill="none" stroke="${color}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+        route.stations.forEach((name, index) => {
+          const [x, y] = points[index];
+          const above = index % 2 === 0;
+          const labelY = above ? y - 29 : y + 43;
+          const guideEndY = above ? labelY + 7 : labelY - 13;
+          const isTransfer = transferNames.has(name);
+          guides += `<line x1="${fmt(x)}" y1="${fmt(above ? y - 5 : y + 5)}" x2="${fmt(x)}" y2="${fmt(guideEndY)}" class="line-label-guide"/>`;
+          dots += `<circle cx="${fmt(x)}" cy="${fmt(y)}" r="${isTransfer ? 6 : 4.5}" class="${isTransfer ? "line-transfer-dot" : "line-station-dot"}"/>`;
+          // 매 역마다 이름을 출력합니다. 라벨을 번갈아 위/아래로 배치해 겹침을 줄입니다.
+          stationLabels += `<text x="${fmt(x)}" y="${fmt(labelY)}" text-anchor="middle" class="line-label">${escapeSvg(name)}</text>`;
+        });
+      });
+
+      box.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeSvg(line)} 모든 역이 표시된 전체 노선도"><defs><pattern id="lineMapGrid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" class="gp"/></pattern></defs><rect width="${width}" height="${height}" fill="url(#lineMapGrid)"/>${backgrounds}${paths}${guides}${dots}${routeTitles}${stationLabels}</svg>`;
+      box.style.setProperty("--line-color", color);
+      box.scrollLeft = 0;
+
+      const list = $("lineStationList");
+      list.style.setProperty("--line-color", color);
+      list.innerHTML = "";
+      routes.forEach((route) => {
+        const group = document.createElement("div");
+        group.className = "line-stations-group";
+        const heading = document.createElement("h4");
+        heading.textContent = `${route.key === line ? "본선" : `${route.key.slice(line.length + 1)} 지선`} · ${route.stations.length}개 역`;
+        group.appendChild(heading);
+        const pills = document.createElement("div");
+        pills.className = "station-pills";
+        route.stations.forEach((name, index) => {
+          const pill = document.createElement("span");
+          pill.className = "station-pill" + ((STATIONS_MAP[name]?.lines.size || 0) > 1 ? " transfer" : "");
+          pill.textContent = `${index + 1}. ${name}`;
+          pills.appendChild(pill);
+        });
+        group.appendChild(pills);
+        list.appendChild(group);
+      });
+    }
+
     function applyMap() {
       $("mapBox").classList.toggle("hidden", !state.mapOpen);
       $("mapNote").classList.toggle("hidden", !state.mapOpen);
@@ -1217,8 +1355,15 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
       document.querySelectorAll("[data-th]").forEach((b) => b.addEventListener("click", () => setTheme(b.dataset.th)));
       $("settingsBtn").addEventListener("click", () => showScreen("settings"));
       $("mapToggleBtn").addEventListener("click", () => { state.mapOpen = !state.mapOpen; applyMap(); });
+      $("lineMapBackBtn").addEventListener("click", () => showScreen("search"));
       let rt;
-      addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => state.mapOpen && applyMap(), 150); });
+      addEventListener("resize", () => {
+        clearTimeout(rt);
+        rt = setTimeout(() => {
+          if (state.mapOpen && state.currentRoute) applyMap();
+          if (state.currentLine && screens.lineMap.classList.contains("active")) renderLineMap(state.currentLine);
+        }, 150);
+      });
       ["gesturestart", "gesturechange", "gestureend"].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault()));
       document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
     }
@@ -1250,9 +1395,13 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 
       const lo = document.getElementById("lineOverview");
       UNIQUE_LINES.forEach((l) => {
-        const sp = document.createElement("span");
-        sp.innerHTML = `<i style="background:${getLineColor(l)}"></i>${l}`;
-        lo.appendChild(sp);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "line-choice";
+        button.innerHTML = `<i style="background:${getLineColor(l)}"></i><span>${l}</span><span class="line-arrow" aria-hidden="true">›</span>`;
+        button.setAttribute("aria-label", `${l} 노선도 보기`);
+        button.addEventListener("click", () => openLineMap(l));
+        lo.appendChild(button);
       });
 
       document.getElementById("modeMinTransfer").addEventListener("click", () => setMode("minTransfer", false));
