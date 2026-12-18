@@ -332,10 +332,13 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
         "개화", "김포공항", "공항시장", "신방화", "마곡나루", "양천향교", "가양", "증미", "등촌", "염창", "신목동", "선유도", "당산", "국회의사당", "여의도", "샛강", "노량진", "노들", "흑석", "동작", "구반포", "신반포", "고속터미널", "사평", "신논현", "언주", "선정릉", "삼성중앙", "봉은사", "종합운동장", "삼전", "석촌고분", "석촌", "송파나루", "한성백제", "올림픽공원", "둔촌오륜", "중앙보훈병원"
       ],
 
-      // 인천1호선 (계양 ~ 송도달빛축제공원 전 역)
+      // 인천1호선 본선 (계양 ~ 송도달빛축제공원)
       "인천1호선": [
         "계양", "귤현", "박촌", "임학", "계산", "경인교대입구", "작전", "갈산", "부평구청", "부평시장", "부평", "동수", "부평삼거리", "간석오거리", "인천시청", "예술회관", "인천터미널", "문학경기장", "선학", "신연수", "원인재", "동춘", "동막", "캠퍼스타운", "테크노파크", "지식정보단지", "인천대입구", "센트럴파크", "국제업무지구", "송도달빛축제공원"
       ],
+      // 인천1호선 검단연장선 (계양 ~ 아라 ~ 신검단중앙 ~ 검단호수공원)
+      // 계양역을 공통 환승점으로 연결하며, 기존 본선과 검단연장선을 잘못 직결하지 않습니다.
+      "인천1호선_검단연장선": ["계양", "아라", "신검단중앙", "검단호수공원"],
 
       // 인천2호선 (검단오류 ~ 운연 전 역)
       "인천2호선": [
@@ -1317,88 +1320,170 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
       const routes = Object.entries(LINE_SEQUENCES)
         .filter(([key]) => normalizeLineName(key) === line)
         .map(([key, stations]) => ({ key, stations }));
+      const primaryIndex = routes.findIndex((route) => route.key === line);
+      if (primaryIndex > 0) routes.unshift(routes.splice(primaryIndex, 1)[0]);
       const allNames = [...new Set(routes.flatMap((route) => route.stations))];
-      const displayedStopCount = routes.reduce((total, route) => total + route.stations.length, 0);
-      $("lineMapMeta").textContent = `${displayedStopCount}개 역 표기 · 고유 역 ${allNames.length}개${routes.length > 1 ? ` · 본선 및 지선 ${routes.length}개 구간` : ""}`;
 
       if (!routes.length || !allNames.length) {
         box.textContent = "이 노선의 역 정보를 찾을 수 없어요.";
         return;
       }
 
-      // 역을 생략하거나 좌표가 없는 역끼리 겹치지 않도록, 역 순서대로
-      // 일정 간격을 둔 가로형 도식으로 그립니다. 긴 노선은 좌우 스크롤로 봅니다.
+      // 본선과 지선/연장 구간을 하나의 연결된 노선도로 배치합니다.
+      // 공통 역은 같은 좌표를 사용해 갈라지는 지점이 실제로 이어져 보이게 합니다.
       const stationGap = 88;
       const left = 64;
-      const right = 64;
-      const rowHeight = 166;
-      const maxStops = Math.max(...routes.map((route) => route.stations.length));
-      const width = Math.max(360, left + right + Math.max(0, maxStops - 1) * stationGap);
-      const height = routes.length * rowHeight + 12;
+      const baseY = 174;
+      const laneGap = 126;
+      const stationCoords = new Map();
+      const routePoints = [];
       const fmt = (value) => Number(value).toFixed(1);
       const escapeSvg = (value) => String(value).replace(/[&<>"']/g, (ch) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;"
       })[ch]);
 
-      let backgrounds = "";
+      // 가장 기본이 되는 노선부터 한 줄로 배치합니다.
+      const primary = routes[0];
+      const primaryPoints = primary.stations.map((name, index) => {
+        const point = [left + index * stationGap, baseY];
+        if (!stationCoords.has(name)) stationCoords.set(name, point);
+        return point;
+      });
+      routePoints.push(primaryPoints);
+
+      let maxX = Math.max(...primaryPoints.map((point) => point[0]));
+      let maxY = baseY;
+      let minX = left;
+
+      // 나머지 구간은 공통 역에 연결합니다. 공통 역이 하나면 가지 노선으로,
+      // 두 개 이상이면 두 공통 역 사이에 역을 나눠 배치해 연결합니다.
+      routes.slice(1).forEach((route, routeIndex) => {
+        const points = new Array(route.stations.length);
+        const anchors = [];
+        route.stations.forEach((name, index) => {
+          if (stationCoords.has(name)) anchors.push(index);
+        });
+
+        const laneY = baseY + (routeIndex + 1) * laneGap;
+        if (anchors.length === 0) {
+          // 데이터상 아직 다른 구간과 직접 이어지지 않는 구간도
+          // 같은 노선도 안에 함께 표시합니다.
+          route.stations.forEach((name, index) => {
+            const point = [left + index * stationGap, laneY];
+            points[index] = point;
+            if (!stationCoords.has(name)) stationCoords.set(name, point);
+          });
+        } else if (anchors.length === 1) {
+          const anchorIndex = anchors[0];
+          const anchor = stationCoords.get(route.stations[anchorIndex]);
+          points[anchorIndex] = anchor;
+          route.stations.forEach((name, index) => {
+            if (index === anchorIndex) return;
+            const point = [anchor[0] + (index - anchorIndex) * stationGap, laneY];
+            points[index] = point;
+            if (!stationCoords.has(name)) stationCoords.set(name, point);
+          });
+        } else {
+          // 이미 배치된 공통 역들을 고정점으로 삼아 그 사이 구간을 연결합니다.
+          anchors.forEach((index) => {
+            points[index] = stationCoords.get(route.stations[index]);
+          });
+          const firstAnchor = anchors[0];
+          const lastAnchor = anchors[anchors.length - 1];
+          for (let index = 0; index < firstAnchor; index++) {
+            const anchor = points[firstAnchor];
+            const point = [anchor[0] - (firstAnchor - index) * stationGap, laneY];
+            points[index] = point;
+            if (!stationCoords.has(route.stations[index])) stationCoords.set(route.stations[index], point);
+          }
+          for (let a = 0; a < anchors.length - 1; a++) {
+            const fromIndex = anchors[a];
+            const toIndex = anchors[a + 1];
+            const from = points[fromIndex];
+            const to = points[toIndex];
+            const span = toIndex - fromIndex;
+            for (let index = fromIndex + 1; index < toIndex; index++) {
+              const ratio = (index - fromIndex) / span;
+              const point = [from[0] + (to[0] - from[0]) * ratio, from[1] + (to[1] - from[1]) * ratio];
+              points[index] = point;
+              if (!stationCoords.has(route.stations[index])) stationCoords.set(route.stations[index], point);
+            }
+          }
+          for (let index = lastAnchor + 1; index < route.stations.length; index++) {
+            const anchor = points[lastAnchor];
+            const point = [anchor[0] + (index - lastAnchor) * stationGap, laneY];
+            points[index] = point;
+            if (!stationCoords.has(route.stations[index])) stationCoords.set(route.stations[index], point);
+          }
+        }
+
+        // 각 역의 좌표가 모두 채워졌는지 확인하고 노선 전체 크기를 계산합니다.
+        points.forEach((point, index) => {
+          if (!point) {
+            const fallback = [left + index * stationGap, laneY];
+            points[index] = fallback;
+            if (!stationCoords.has(route.stations[index])) stationCoords.set(route.stations[index], fallback);
+          }
+        });
+        routePoints.push(points);
+        maxX = Math.max(maxX, ...points.map((point) => point[0]));
+        minX = Math.min(minX, ...points.map((point) => point[0]));
+        maxY = Math.max(maxY, ...points.map((point) => point[1]));
+      });
+
+      // 본선/연장선 제목으로 나누지 않고, 같은 SVG 안에 연결된 한 장의 노선도로 출력합니다.
+      const width = Math.max(360, maxX - minX + 48);
+      const height = maxY + 92;
       let paths = "";
       let guides = "";
       let dots = "";
       let stationLabels = "";
-      let routeTitles = "";
       const transferNames = new Set(allNames.filter((name) => (STATIONS_MAP[name]?.lines.size || 0) > 1));
+      const labeled = new Set();
 
-      routes.forEach((route, routeIndex) => {
-        const rowTop = 8 + routeIndex * rowHeight;
-        const centerY = rowTop + 82;
-        const points = route.stations.map((name, index) => [left + index * stationGap, centerY]);
-        const labelRouteName = route.key === line ? "본선" : `${route.key.slice(line.length + 1)} 지선`;
-        routeTitles += `<text x="14" y="${fmt(rowTop + 17)}" class="line-route-name">${escapeSvg(labelRouteName)} · ${route.stations.length}개 역</text>`;
-        if (routeIndex > 0) {
-          backgrounds += `<line x1="8" y1="${fmt(rowTop)}" x2="${fmt(width - 8)}" y2="${fmt(rowTop)}" class="line-route-separator"/>`;
-        }
-
+      routePoints.forEach((points, routeIndex) => {
         const pointString = points.map(([x, y]) => `${fmt(x)},${fmt(y)}`).join(" ");
         paths += `<polyline points="${pointString}" fill="none" stroke="var(--case)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>`;
         paths += `<polyline points="${pointString}" fill="none" stroke="${color}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`;
 
-        route.stations.forEach((name, index) => {
-          const [x, y] = points[index];
+        points.forEach(([x, y], index) => {
+          const name = routes[routeIndex].stations[index];
+          if (labeled.has(name)) return;
+          labeled.add(name);
           const above = index % 2 === 0;
           const labelY = above ? y - 29 : y + 43;
           const guideEndY = above ? labelY + 7 : labelY - 13;
           const isTransfer = transferNames.has(name);
           guides += `<line x1="${fmt(x)}" y1="${fmt(above ? y - 5 : y + 5)}" x2="${fmt(x)}" y2="${fmt(guideEndY)}" class="line-label-guide"/>`;
           dots += `<circle cx="${fmt(x)}" cy="${fmt(y)}" r="${isTransfer ? 6 : 4.5}" class="${isTransfer ? "line-transfer-dot" : "line-station-dot"}"/>`;
-          // 매 역마다 이름을 출력합니다. 라벨을 번갈아 위/아래로 배치해 겹침을 줄입니다.
           stationLabels += `<text x="${fmt(x)}" y="${fmt(labelY)}" text-anchor="middle" class="line-label">${escapeSvg(name)}</text>`;
         });
       });
 
-      box.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeSvg(line)} 모든 역이 표시된 전체 노선도"><defs><pattern id="lineMapGrid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" class="gp"/></pattern></defs><rect width="${width}" height="${height}" fill="url(#lineMapGrid)"/>${backgrounds}${paths}${guides}${dots}${routeTitles}${stationLabels}</svg>`;
+      box.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${fmt(minX - 24)} 0 ${width} ${height}" role="img" aria-label="${escapeSvg(line)} 전체 역이 연결된 통합 노선도"><defs><pattern id="lineMapGrid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" class="gp"/></pattern></defs><rect x="${fmt(minX - 24)}" width="${width}" height="${height}" fill="url(#lineMapGrid)"/>${paths}${guides}${dots}${stationLabels}</svg>`;
       box.style.setProperty("--line-color", color);
       box.scrollLeft = 0;
 
+      // 목록도 본선/지선별로 쪼개지 않고, 중복 역을 제거한 전체 역 목록으로 합칩니다.
       const list = $("lineStationList");
       list.style.setProperty("--line-color", color);
       list.innerHTML = "";
-      routes.forEach((route) => {
-        const group = document.createElement("div");
-        group.className = "line-stations-group";
-        const heading = document.createElement("h4");
-        heading.textContent = `${route.key === line ? "본선" : `${route.key.slice(line.length + 1)} 지선`} · ${route.stations.length}개 역`;
-        group.appendChild(heading);
-        const pills = document.createElement("div");
-        pills.className = "station-pills";
-        route.stations.forEach((name, index) => {
-          const pill = document.createElement("span");
-          pill.className = "station-pill" + ((STATIONS_MAP[name]?.lines.size || 0) > 1 ? " transfer" : "");
-          pill.textContent = `${index + 1}. ${name}`;
-          pills.appendChild(pill);
-        });
-        group.appendChild(pills);
-        list.appendChild(group);
+      const group = document.createElement("div");
+      group.className = "line-stations-group";
+      const heading = document.createElement("h4");
+      heading.textContent = `전체 역 · ${allNames.length}개`;
+      group.appendChild(heading);
+      const pills = document.createElement("div");
+      pills.className = "station-pills";
+      allNames.forEach((name, index) => {
+        const pill = document.createElement("span");
+        pill.className = "station-pill" + ((STATIONS_MAP[name]?.lines.size || 0) > 1 ? " transfer" : "");
+        pill.textContent = `${index + 1}. ${name}`;
+        pills.appendChild(pill);
       });
+      group.appendChild(pills);
+      list.appendChild(group);
+      $("lineMapMeta").textContent = `전체 ${allNames.length}개 역 · 모든 구간을 하나로 연결해 표시`;
     }
 
     function applyMap() {
