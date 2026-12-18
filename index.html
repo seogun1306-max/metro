@@ -207,11 +207,12 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
       </div>
       <div id="navCompleteArea" class="hidden">
         <div class="card">
-          <h2>환승 승강장에 도착했어요</h2>
+          <h2 id="navCompleteTitle">환승 승강장에 도착했어요</h2>
           <p id="completeDesc"></p>
           <p class="tip" id="completeSummaryBox"></p>
-          <button type="button" class="go" id="backToSummaryBtn">경로 요약으로 돌아가기</button>
-          <button type="button" class="alt" id="reviewNavBtn">환승 안내 다시 보기</button>
+          <button type="button" class="go hidden" id="nextTransferBtn">다음 환승 안내 이어서 보기</button>
+          <button type="button" class="alt" id="backToSummaryBtn">경로 요약으로 돌아가기</button>
+          <button type="button" class="alt" id="reviewNavBtn">현재 환승 안내 다시 보기</button>
           <button type="button" class="alt" id="restartRouteBtn">새 경로 찾기</button>
         </div>
       </div>
@@ -1148,7 +1149,9 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
       applyMap();
       if (route.transfers.length > 0) {
         primaryNavStartBtn.classList.remove("hidden");
-        primaryNavStartBtn.textContent = `${stn(route.transfers[0].station)} 환승 안내 시작`;
+        primaryNavStartBtn.textContent = route.transfers.length > 1
+          ? `전체 환승 안내 시작 (${route.transfers.length}회)`
+          : `${stn(route.transfers[0].station)} 환승 안내 시작`;
       } else {
         primaryNavStartBtn.classList.add("hidden");
       }
@@ -1168,7 +1171,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
       const t = state.currentRoute.transfers[state.activeTransferIdx];
       const steps = t.steps, idx = state.currentStepIdx, step = steps[idx], total = steps.length;
       const c = getLineColor(t.toLine);
-      document.getElementById("navStepCounter").textContent = `${idx + 1} / ${total}`;
+      document.getElementById("navStepCounter").textContent = `환승 ${state.activeTransferIdx + 1}/${state.currentRoute.transfers.length} · ${idx + 1}/${total}`;
       document.getElementById("navProgressFill").style.width = `${((idx + 1) / total) * 100}%`;
       document.getElementById("navStationHeader").innerHTML = `<b>${stn(t.station)}</b>${badgeHtml(t.fromLine, true)}<span>→</span>${badgeHtml(t.toLine, true)}`;
       const ic = document.getElementById("navIcon");
@@ -1195,13 +1198,43 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
     }
 
     function showNavComplete() {
-      const t = state.currentRoute.transfers[state.activeTransferIdx];
+      const route = state.currentRoute;
+      const transferIdx = state.activeTransferIdx;
+      const t = route.transfers[transferIdx];
+      const nextTransfer = route.transfers[transferIdx + 1];
+      const nextTransferBtn = document.getElementById("nextTransferBtn");
+      const completeTitle = document.getElementById("navCompleteTitle");
+      const completeDesc = document.getElementById("completeDesc");
+      const completeSummaryBox = document.getElementById("completeSummaryBox");
+
       document.getElementById("navActiveArea").classList.add("hidden");
       document.getElementById("navCompleteArea").classList.remove("hidden");
       document.getElementById("navProgressFill").style.width = "100%";
-      document.getElementById("navStepCounter").textContent = "완료";
-      document.getElementById("completeDesc").textContent = `${stn(t.station)}에서 ${t.toLine}(${t.nextDirection}) 승강장까지 안내를 마쳤어요.`;
-      document.getElementById("completeSummaryBox").textContent = `최종 목적지는 ${stn(state.currentRoute.end)}이에요.`;
+      document.getElementById("navStepCounter").textContent = `${transferIdx + 1}/${route.transfers.length} 환승 완료`;
+      completeDesc.textContent = `${stn(t.station)}에서 ${t.toLine}(${t.nextDirection}) 승강장까지 이동했어요.`;
+
+      if (nextTransfer) {
+        const middleLeg = route.legs[transferIdx + 1];
+        const middleStops = Math.max(1, middleLeg.stations.length - 1);
+        const middleMinutes = middleLeg.line === "GTX-A" ? middleStops * 5 : middleStops * 2;
+        completeTitle.textContent = `${stn(t.station)} 환승 완료`;
+        completeSummaryBox.textContent = `${middleLeg.line} 탑승 후 ${stn(nextTransfer.station)}까지 이동하세요. (${middleStops}개 역, 약 ${middleMinutes}분) 도착하면 다음 환승 안내가 이어집니다.`;
+        nextTransferBtn.textContent = `${stn(nextTransfer.station)} 환승 안내 이어서 보기`;
+        nextTransferBtn.classList.remove("hidden");
+      } else {
+        const lastLeg = route.legs[route.legs.length - 1];
+        const lastStops = Math.max(1, lastLeg.stations.length - 1);
+        const lastMinutes = lastLeg.line === "GTX-A" ? lastStops * 5 : lastStops * 2;
+        completeTitle.textContent = "모든 환승 안내를 마쳤어요";
+        completeSummaryBox.textContent = `${lastLeg.line} 탑승 후 최종 목적지 ${stn(route.end)}까지 이동하면 돼요. (${lastStops}개 역, 약 ${lastMinutes}분)`;
+        nextTransferBtn.classList.add("hidden");
+      }
+    }
+
+    function continueToNextTransfer() {
+      const nextIdx = state.activeTransferIdx + 1;
+      if (!state.currentRoute || nextIdx >= state.currentRoute.transfers.length) return;
+      openNavScreen(nextIdx);
     }
 
     /* ============================================================
@@ -1553,6 +1586,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
       });
       [brandHomeBtn, headerBackBtn, backToSearchBtn, restartRouteBtn].forEach((b) => b.addEventListener("click", () => showScreen("search")));
       backToSummaryBtn.addEventListener("click", () => showScreen("summary"));
+      nextTransferBtn.addEventListener("click", continueToNextTransfer);
       initExtras();
       reviewNavBtn.addEventListener("click", () => openNavScreen(state.activeTransferIdx));
     }
