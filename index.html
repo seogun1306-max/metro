@@ -102,6 +102,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 :root[data-theme="light"]{color-scheme:light}:root[data-theme="dark"]{color-scheme:dark}
 .hb{display:flex;gap:12px;align-items:center}
 .quick button.sel{font-weight:700}.quick button.sel span::after{content:" ✓"}
+.quick-empty{margin:0;padding:12px 0;border-top:1px solid var(--rule);color:var(--mute);font-size:13px}
 .mapbox{margin-top:12px;background:var(--map);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
 .mapbox svg{display:block;width:100%;height:auto}
 .mapbox .gp{fill:none;stroke:var(--maprd);stroke-width:1.2}
@@ -583,16 +584,6 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
       }
     };
 
-    // 인기 빠른 환승 경로
-    const QUICK_ROUTES = [
-      { start: "계양", end: "강남" },
-      { start: "부평", end: "잠실" },
-      { start: "인천공항1터미널", end: "판교" },
-      { start: "수원", end: "홍대입구" },
-      { start: "일산", end: "서울역" },
-      { start: "의정부", end: "고속터미널" },
-      { start: "김포공항", end: "여의도" }
-    ];
 
     /* ============================================================
        4. 그래프 구축 & 다익스트라 경로 탐색
@@ -991,6 +982,73 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
     }
 
     /* ============================================================
+       자주 찾는 경로: 이 브라우저에서 실제 검색한 경로만 저장
+       ============================================================ */
+    const FREQUENT_ROUTE_KEY = "metro-frequent-routes-v1";
+
+    function loadFrequentRoutes() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(FREQUENT_ROUTE_KEY) || "[]");
+        return Array.isArray(saved) ? saved.filter((item) =>
+          item && typeof item.start === "string" && typeof item.end === "string" &&
+          Number.isFinite(item.count) && item.count > 0
+        ) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function renderFrequentRoutes() {
+      const quick = document.getElementById("quickChips");
+      quick.innerHTML = "";
+      const routes = loadFrequentRoutes()
+        .sort((a, b) => b.count - a.count || (b.lastUsed || 0) - (a.lastUsed || 0))
+        .slice(0, 5);
+
+      if (!routes.length) {
+        const empty = document.createElement("p");
+        empty.className = "quick-empty";
+        empty.textContent = "아직 검색한 경로가 없어요.";
+        quick.appendChild(empty);
+        return;
+      }
+
+      routes.forEach((item) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        const routeName = document.createElement("span");
+        routeName.textContent = `${item.start} → ${item.end}`;
+        const detail = document.createElement("small");
+        detail.textContent = `${item.count}회 검색`;
+        button.append(routeName, detail);
+        button.addEventListener("click", () => {
+          startInput.value = item.start;
+          endInput.value = item.end;
+          syncClear(startInput, clearStartBtn);
+          syncClear(endInput, clearEndBtn);
+          runSearch();
+        });
+        quick.appendChild(button);
+      });
+    }
+
+    function recordFrequentRoute(start, end) {
+      const routes = loadFrequentRoutes();
+      let item = routes.find((route) => route.start === start && route.end === end);
+      if (item) {
+        item.count += 1;
+        item.lastUsed = Date.now();
+      } else {
+        routes.push({ start, end, count: 1, lastUsed: Date.now() });
+      }
+      routes.sort((a, b) => b.count - a.count || (b.lastUsed || 0) - (a.lastUsed || 0));
+      try {
+        localStorage.setItem(FREQUENT_ROUTE_KEY, JSON.stringify(routes.slice(0, 30)));
+      } catch (e) {}
+      renderFrequentRoutes();
+    }
+
+    /* ============================================================
        7. 경로 요약 & 내비게이션 렌더링
        ============================================================ */
     function runSearch() {
@@ -1020,6 +1078,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 
       startInput.value = start;
       endInput.value = end;
+      recordFrequentRoute(start, end);
       state.currentRoute = route;
       renderSummary(route);
       showScreen("summary");
@@ -1372,26 +1431,11 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
       document.getElementById("lineCountLabel").textContent = `지원 노선 ${UNIQUE_LINES.length}개, 역 ${ALL_STATIONS.length}곳`;
       setupAutocomplete(startInput, startDropdown, clearStartBtn);
       setupAutocomplete(endInput, endDropdown, clearEndBtn);
-      startInput.value = "계양";
-      endInput.value = "강남";
+      startInput.value = "";
+      endInput.value = "";
       syncClear(startInput, clearStartBtn);
       syncClear(endInput, clearEndBtn);
-
-      const quick = document.getElementById("quickChips");
-      QUICK_ROUTES.forEach((item) => {
-        const r = findBestRoute(item.start, item.end, "minTransfer");
-        const b = document.createElement("button");
-        b.type = "button";
-        b.innerHTML = `<span>${item.start} → ${item.end}</span><small>${r ? (r.transfers.length ? `환승 ${r.transfers.length}회` : "직통") + `, 약 ${r.totalMinutes}분` : ""}</small>`;
-        b.addEventListener("click", () => {
-          startInput.value = item.start;
-          endInput.value = item.end;
-          syncClear(startInput, clearStartBtn);
-          syncClear(endInput, clearEndBtn);
-          runSearch();
-        });
-        quick.appendChild(b);
-      });
+      renderFrequentRoutes();
 
       const lo = document.getElementById("lineOverview");
       UNIQUE_LINES.forEach((l) => {
