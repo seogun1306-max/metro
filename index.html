@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>수도권 지하철 환승지도</title>
+  <meta name="description" content="수도권 지하철 환승 경로 검색. 초성 검색, 노선도 보기, 환승 안내." />
+  <meta name="theme-color" content="#eceef0" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="환승지도" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <script>try{var t=localStorage.getItem("metro-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);color-scheme:light dark;--bg:#eceef0;--sf:#fff;--ink:#15181c;--mute:#667080;--rule:#d9dde2;--soft:#f4f5f7;--btn:#15181c;--bt:#fff;--warn:#8a5a00;--map:#f1f1ed;--maprd:#e0e1da;--case:#fff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111417;--sf:#1a1e22;--ink:#eceef0;--mute:#8d96a2;--rule:#2d3339;--soft:#22272c;--btn:#eceef0;--bt:#111417;--warn:#e0b050;--map:#1b2025;--maprd:#252b31;--case:#0e1114}}
+:root[data-theme="dark"]{--bg:#111417;--sf:#1a1e22;--ink:#eceef0;--mute:#8d96a2;--rule:#2d3339;--soft:#22272c;--btn:#eceef0;--bt:#111417;--warn:#e0b050;--map:#1b2025;--maprd:#252b31;--case:#0e1114}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 "IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+.app{max-width:440px;margin:0 auto;padding:0 18px 56px}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);display:flex;justify-content:space-between;align-items:center;padding:14px 0 10px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.brand{border:0;background:none;padding:0;font-weight:700;font-size:17px;letter-spacing:-.02em}
+.txt{border:0;background:none;padding:4px 2px;font-size:13px;font-weight:500;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
+.hidden{display:none!important}
+.screen{display:none}.screen.active{display:block}
+.h1{font-size:24px;line-height:1.3;letter-spacing:-.03em;margin:14px 0 4px}
+.hint{margin:0 0 18px;color:var(--mute);font-size:13px}
+.find{background:var(--sf);border:1px solid var(--rule);border-radius:6px;padding:2px 14px 14px}
+.field{position:relative;display:grid;grid-template-columns:22px 1fr auto;gap:0 10px;align-items:center;padding:8px 0}
+.field+.field,.gps+.field{border-top:1px solid var(--rule)}
+.field:focus-within{box-shadow:inset 0 -2px 0 var(--ink)}
+.pin{width:14px;height:14px;border:3px solid var(--ink);border-radius:50%;justify-self:center}.pin.end{background:var(--ink)}
+.field input{width:100%;height:38px;border:0;outline:none;background:none;font:inherit;font-size:17px;font-weight:500;color:inherit}
+.fa{display:flex;align-items:center;gap:6px}
+.x{border:0;width:22px;height:22px;border-radius:50%;background:var(--soft);color:var(--mute);line-height:1;font-size:15px;padding:0}
+.gps{font-size:12px;color:var(--mute);margin:0 0 8px 32px}.gps.warn{color:var(--warn)}
+.ac{position:absolute;left:-6px;right:-6px;top:100%;z-index:15;display:none;max-height:260px;overflow:auto;background:var(--sf);border:1px solid var(--ink);border-radius:6px}
+.ac.open{display:block}
+.ac-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;cursor:pointer;border-top:1px solid var(--rule)}.ac-item:first-child{border-top:0}
+.ac-item:hover{background:var(--soft)}.ac-item b{box-shadow:inset 0 -2px 0 currentColor}
+.ls{display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end}
+.ac-empty{padding:14px;color:var(--mute);font-size:13px}
+.tools{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.seg{display:flex;background:var(--soft);border-radius:5px;padding:2px;gap:2px}.seg.wide{margin-top:16px}.seg.wide .mode-pill{flex:1}
+.mode-pill{border:0;background:none;padding:6px 11px;border-radius:4px;font-size:13px;font-weight:500;color:var(--mute)}
+.mode-pill.active{background:var(--sf);color:var(--ink);font-weight:700;box-shadow:0 0 0 1px var(--rule)}
+.go,.alt{width:100%;height:50px;border-radius:5px;font-size:16px;font-weight:700;border:1px solid var(--btn)}
+.go{background:var(--btn);color:var(--bt);margin-top:12px}.alt{background:none;border-color:var(--rule);margin-top:8px}
+.go:disabled,.alt:disabled{opacity:.4;cursor:default}
+.sec{margin-top:28px}.sec h3{margin:0 0 4px;font-size:13px;font-weight:700;color:var(--mute)}
+.quick button{display:flex;justify-content:space-between;align-items:baseline;width:100%;padding:12px 0;border:0;border-top:1px solid var(--rule);background:none;text-align:left;font-weight:500}
+.quick small{color:var(--mute);font-size:12px;font-weight:400}
+.lines{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:13px;margin-top:8px}.lines i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
+.lb{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 7px;border-radius:10px;font-size:11px;font-weight:700;line-height:1;white-space:nowrap}
+.lb.n{width:20px;padding:0;border-radius:50%;font-size:12px}.lb.s{min-width:17px;height:17px;font-size:10px;padding:0 5px}.lb.n.s{width:17px;padding:0}
+.sum-head{display:flex;justify-content:space-between;align-items:flex-end;margin:12px 0 14px}
+.big-t{font-size:36px;font-weight:700;letter-spacing:-.04em;line-height:1}
+.facts{display:flex;gap:14px;font-size:13px;color:var(--mute)}.facts b{color:var(--ink)}
+#routeStrip .b2{display:flex;gap:3px;height:8px}#routeStrip i{border-radius:4px}
+#routeStrip p{display:flex;justify-content:space-between;margin:6px 0 0;font-size:12px;color:var(--mute)}
+.route{list-style:none;margin:20px 0 0;padding:0}
+.rw{--y:14px;display:grid;grid-template-columns:34px 1fr;gap:0 10px}.rw.thru{--y:0px}
+.tk{position:relative}.tk span{position:absolute;left:50%;transform-origin:top}
+.up,.dn{width:6px;margin-left:-3px;animation:draw .4s ease-out both;animation-delay:calc(var(--i)*70ms)}
+.up{top:0;height:var(--y);background:var(--u)}.dn{top:var(--y);bottom:0;background:var(--d)}
+.dot{top:var(--y);width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--sf);border:3px solid var(--d,var(--u));z-index:1}
+.big .dot{width:20px;height:20px;margin:-10px 0 0 -10px;border:4px solid var(--ink)}.end .dot{background:var(--ink)}
+.bd{padding-bottom:6px;min-width:0}.mid .bd{padding-bottom:0}.big .bd{padding-bottom:14px}
+.nm{font-size:14px;line-height:28px;color:var(--mute);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.big .nm{font-size:19px;font-weight:700;color:var(--ink)}
+.sub{font-size:13px;color:var(--mute);margin-top:-2px}
+.leg{display:flex;align-items:center;gap:8px;padding:10px 0;font-size:13px;color:var(--mute);flex-wrap:wrap}
+.mids{display:none}.mids.open{display:block}
+.xfer{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;width:100%;margin-top:6px;padding:10px 12px;background:var(--sf);border:1px solid var(--rule);border-radius:5px;text-align:left}
+.xfer:hover{border-color:var(--ink)}.xl{display:flex;align-items:center;gap:6px}.xt{grid-column:1;font-size:13px;color:var(--mute)}.xg{grid-row:1/3;grid-column:2;font-size:13px;font-weight:700}
+.nav-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0;font-size:13px}
+.nvh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.nvh b{font-size:15px}
+.bar{height:4px;background:var(--rule);border-radius:2px;overflow:hidden}.bar div{height:100%;background:var(--ink);transition:width .25s}
+.note{font-size:12px;color:var(--mute);margin:8px 0 0}
+.card{background:var(--sf);border:1px solid var(--rule);border-radius:6px;padding:22px 18px;margin-top:14px}
+.num{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;margin-bottom:14px}
+.sl{font-size:12px;color:var(--mute)}.card h2{font-size:21px;line-height:1.35;letter-spacing:-.02em;margin:2px 0 8px}.card p{margin:0 0 12px;color:var(--mute)}
+.card .tip{border-left:3px solid var(--ink);padding-left:10px;color:var(--ink);font-size:14px}
+.mini{margin-top:12px}.mi{display:flex;align-items:center;gap:10px;width:100%;padding:8px 0;border:0;background:none;text-align:left;font-size:14px;color:var(--mute)}
+.mi.cur{color:var(--ink);font-weight:700}.mi.done{color:var(--ink)}
+.mn{width:20px;height:20px;border-radius:50%;border:1.5px solid currentColor;font-size:11px;display:flex;align-items:center;justify-content:center;flex:none}
+.pn{display:grid;grid-template-columns:1fr 1.6fr;gap:8px}.pn .go,.pn .alt{margin-top:0}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);font-size:13px;padding:10px 16px;border-radius:5px;opacity:0;pointer-events:none;transition:.25s;max-width:calc(100% - 32px);z-index:50}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@keyframes draw{from{transform:scaleY(0)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
+:root[data-theme="light"]{color-scheme:light}:root[data-theme="dark"]{color-scheme:dark}
+.hb{display:flex;gap:12px;align-items:center}
+.quick button.sel{font-weight:700}.quick button.sel span::after{content:" ✓"}
+.mapbox{margin-top:12px;background:var(--map);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.mapbox svg{display:block;width:100%;height:auto}
+.mapbox .gp{fill:none;stroke:var(--maprd);stroke-width:1.2}
+.mapbox .cs{fill:none;stroke:var(--case);stroke-linecap:round;stroke-linejoin:round}
+.mapbox .ln{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.mapbox text{font:700 12px "IBM Plex Sans KR",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--map);stroke-width:4px;stroke-linejoin:round}
+.mapbox .tg2 text{fill:#fff;stroke:none;font-size:10px}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <button class="brand" id="brandHomeBtn" type="button">수도권 환승지도</button>
+      <div class="hb"><button class="txt hidden" id="headerBackBtn" type="button">처음으로</button><button class="txt" id="settingsBtn" type="button">설정</button></div>
+    </header>
+
+    <section class="screen active" id="screen-search">
+      <h1 class="h1">어디서 어디까지 가세요?</h1>
+      <p class="hint">역 이름이나 초성으로 검색해요. 예: ㄱㄴ → 강남</p>
+      <div class="find">
+        <div class="field">
+          <span class="pin"></span>
+          <input id="startInput" type="text" placeholder="출발역" autocomplete="off" aria-label="출발역" />
+          <span class="fa"><button class="x hidden" id="clearStartBtn" type="button" aria-label="출발역 지우기">×</button><button class="txt" id="gpsBtn" type="button">현재 위치</button></span>
+          <div class="ac" id="startDropdown"></div>
+        </div>
+        <div id="gpsStatusBox" class="gps hidden"></div>
+        <div class="field">
+          <span class="pin end"></span>
+          <input id="endInput" type="text" placeholder="도착역" autocomplete="off" aria-label="도착역" />
+          <span class="fa"><button class="x hidden" id="clearEndBtn" type="button" aria-label="도착역 지우기">×</button></span>
+          <div class="ac" id="endDropdown"></div>
+        </div>
+        <div class="tools">
+          <div class="seg">
+            <button type="button" class="mode-pill active" id="modeMinTransfer" data-mode="minTransfer">최소 환승</button>
+            <button type="button" class="mode-pill" id="modeShortest" data-mode="shortest">최단 시간</button>
+          </div>
+          <button class="txt" id="swapBtn" type="button">출발·도착 바꾸기</button>
+        </div>
+        <button type="button" class="go" id="findRouteBtn">경로 찾기</button>
+      </div>
+      <div class="sec"><h3>자주 찾는 경로</h3><div class="quick" id="quickChips"></div></div>
+      <div class="sec"><h3 id="lineCountLabel">지원 노선</h3><div class="lines" id="lineOverview"></div></div>
+    </section>
+
+    <section class="screen" id="screen-summary">
+      <div class="sum-head">
+        <div class="big-t" id="sumTotalTime">--분</div>
+        <div class="facts"><span>환승 <b id="sumTransferCount">0회</b></span><span>정거장 <b id="sumStopCount">-개</b></span></div>
+      </div>
+      <div id="routeStrip"></div>
+      <button type="button" class="alt" id="mapToggleBtn">노선도 보기</button>
+      <div class="mapbox hidden" id="mapBox"></div>
+      <p class="note hidden" id="mapNote">역 위치는 노선 순서와 일부 좌표로 추정한 약식 배치예요.</p>
+      <div class="seg wide">
+        <button type="button" class="mode-pill active" id="sumModeMinTransfer" data-mode="minTransfer">최소 환승</button>
+        <button type="button" class="mode-pill" id="sumModeShortest" data-mode="shortest">최단 시간</button>
+      </div>
+      <ol class="route" id="summaryFlowContainer"></ol>
+      <button type="button" class="go hidden" id="primaryNavStartBtn"></button>
+      <button type="button" class="alt" id="backToSearchBtn">다른 역으로 검색</button>
+    </section>
+
+    <section class="screen" id="screen-nav">
+      <div class="nav-top"><span class="nvh" id="navStationHeader"></span><span id="navStepCounter">1 / 4</span></div>
+      <div class="bar"><div id="navProgressFill" style="width:25%"></div></div>
+      <p class="note">지하에서는 GPS가 약해서 단계를 직접 넘기며 안내해요.</p>
+      <div id="navActiveArea">
+        <div class="card">
+          <div class="num" id="navIcon">1</div>
+          <div class="sl" id="navStepLabel"></div>
+          <h2 id="navStepTitle"></h2>
+          <p id="navStepDesc"></p>
+          <p class="tip" id="navStepTip"></p>
+        </div>
+        <div class="mini" id="navMiniList"></div>
+        <div class="pn" style="margin-top:12px">
+          <button type="button" class="alt" id="prevStepBtn">이전</button>
+          <button type="button" class="go" id="nextStepBtn">다음 단계</button>
+        </div>
+      </div>
+      <div id="navCompleteArea" class="hidden">
+        <div class="card">
+          <h2>환승 승강장에 도착했어요</h2>
+          <p id="completeDesc"></p>
+          <p class="tip" id="completeSummaryBox"></p>
+          <button type="button" class="go" id="backToSummaryBtn">경로 요약으로 돌아가기</button>
+          <button type="button" class="alt" id="reviewNavBtn">환승 안내 다시 보기</button>
+          <button type="button" class="alt" id="restartRouteBtn">새 경로 찾기</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-settings">
+      <h1 class="h1">설정</h1>
+      <div class="sec"><h3>화면 모드</h3>
+        <div class="quick">
+          <button type="button" data-th="light"><span>라이트</span><small>항상 밝은 화면</small></button>
+          <button type="button" data-th="dark"><span>다크</span><small>항상 어두운 화면</small></button>
+          <button type="button" data-th="system"><span>시스템 설정</span><small>기기 설정에 맞춰요</small></button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /* ============================================================
+       1. 수도권 지하철 공식 노선 색상 (21개 노선/지선 포함)
+       ============================================================ */
+    const LINE_COLORS = {
+      "1호선": "#0052A4",
+      "2호선": "#00A84D",
+      "3호선": "#EF7C1C",
+      "4호선": "#00A5DE",
+      "5호선": "#996CAC",
+      "6호선": "#CD7C2F",
+      "7호선": "#747F00",
+      "8호선": "#E6186C",
+      "9호선": "#BDB092",
+      "인천1호선": "#7CA8D5",
+      "인천2호선": "#ED8B00",
+      "공항철도": "#0090D2",
+      "신분당선": "#D4003B",
+      "수인분당선": "#F5A200",
+      "경의중앙선": "#77C4A3",
+      "경춘선": "#0C8E72",
+      "서해선": "#81A914",
+      "김포골드라인": "#A17800",
+      "우이신설선": "#B0CE18",
+      "신림선": "#6789CA",
+      "GTX-A": "#9A6292"
+    };
+
+    /* ============================================================
+       2. 수도권 지하철 전 노선 역 순서 데이터 (지선 포함)
+       ============================================================ */
+    const LINE_SEQUENCES = {
+      // 1호선 본선 (연천/소요산 ~ 인천)
+      "1호선": [
+        "연천", "전곡", "청산", "소요산", "동두천", "보산", "동두천중앙", "지행", "덕정", "덕계", "양주", "녹양", "가능", "의정부", "회룡", "망월사", "도봉산", "도봉", "방학", "창동", "녹천", "월계", "광운대", "석계", "신이문", "외대앞", "회기", "청량리", "제기동", "신설동", "동묘앞", "동대문", "종로5가", "종로3가", "종각", "시청", "서울역", "남영", "용산", "노량진", "대방", "신길", "영등포", "신도림", "구로", "구일", "개봉", "오류동", "온수", "역곡", "소사", "부천", "중동", "송내", "부개", "부평", "백운", "동암", "간석", "주안", "도화", "제물포", "도원", "동인천", "인천"
+      ],
+      // 1호선 경부·장항선 지선 (구로 ~ 신창)
+      "1호선_신창": [
+        "구로", "가산디지털단지", "독산", "금천구청", "석수", "관악", "안양", "명학", "금정", "군포", "당정", "의왕", "성균관대", "화서", "수원", "세류", "병점", "세마", "오산대", "오산", "진위", "송탄", "서정리", "평택지제", "평택", "성환", "직산", "두정", "천안", "봉명", "쌍용", "아산", "탕정", "배방", "온양온천", "신창"
+      ],
+      "1호선_광명": ["금천구청", "광명"],
+      "1호선_서동탄": ["병점", "서동탄"],
+
+      // 2호선 본선 (43개 전 역 순환)
+      "2호선": [
+        "시청", "을지로입구", "을지로3가", "을지로4가", "동대문역사문화공원", "신당", "상왕십리", "왕십리", "한양대", "뚝섬", "성수", "건대입구", "구의", "강변", "잠실나루", "잠실", "잠실새내", "종합운동장", "삼성", "선릉", "역삼", "강남", "교대", "서초", "방배", "사당", "낙성대", "서울대입구", "봉천", "신림", "신대방", "구로디지털단지", "대림", "신도림", "문래", "영등포구청", "당산", "합정", "홍대입구", "신촌", "이대", "아현", "충정로", "시청"
+      ],
+      // 2호선 성수지선 & 신정지선
+      "2호선_성수지선": ["성수", "용답", "신답", "용두", "신설동"],
+      "2호선_신정지선": ["신도림", "도림천", "양천구청", "신정네거리", "까치산"],
+
+      // 3호선 (대화 ~ 오금 전 역)
+      "3호선": [
+        "대화", "주엽", "정발산", "마두", "백석", "대곡", "화정", "원당", "원흥", "삼송", "지축", "구파발", "연신내", "불광", "녹번", "홍제", "무악재", "독립문", "경복궁", "안국", "종로3가", "을지로3가", "충무로", "동대입구", "약수", "금호", "옥수", "압구정", "신사", "잠원", "고속터미널", "교대", "남부터미널", "양재", "매봉", "도곡", "대치", "학여울", "대청", "일원", "수서", "가락시장", "경찰병원", "오금"
+      ],
+
+      // 4호선 (진접 ~ 오이도 전 역)
+      "4호선": [
+        "진접", "오남", "별내별가람", "당고개", "상계", "노원", "창동", "쌍문", "수유", "미아", "미아사거리", "길음", "성신여대입구", "한성대입구", "혜화", "동대문", "동대문역사문화공원", "충무로", "명동", "회현", "서울역", "숙대입구", "삼각지", "신용산", "이촌", "동작", "총신대입구(이수)", "사당", "남태령", "선바위", "경마공원", "대공원", "과천", "정부과천청사", "인덕원", "평촌", "범계", "금정", "산본", "수리산", "대야미", "반월", "상록수", "한대앞", "중앙", "고잔", "초지", "안산", "신길온천", "정왕", "오이도"
+      ],
+
+      // 5호선 (방화 ~ 하남검단산 & 마천지선 전 역)
+      "5호선": [
+        "방화", "개화산", "김포공항", "송정", "마곡", "발산", "우장산", "화곡", "까치산", "신정", "목동", "오목교", "양평", "영등포구청", "영등포시장", "신길", "여의도", "여의나루", "마포", "공덕", "애오개", "충정로", "서대문", "광화문", "종로3가", "을지로4가", "동대문역사문화공원", "청구", "신금호", "행당", "왕십리", "마장", "답십리", "장한평", "군자", "아차산", "광나루", "천호", "강동", "길동", "굽은다리", "명일", "고덕", "상일동", "강일", "미사", "하남풍산", "하남시청", "하남검단산"
+      ],
+      "5호선_마천": ["강동", "둔촌동", "올림픽공원", "방이", "오금", "개롱", "거여", "마천"],
+
+      // 6호선 (응암순환 ~ 신내 전 역)
+      "6호선": [
+        "응암", "역촌", "불광", "독바위", "연신내", "구산", "응암", "새절", "증산", "디지털미디어시티", "월드컵경기장", "마포구청", "망원", "합정", "상수", "광흥창", "대흥", "공덕", "효창공원앞", "삼각지", "녹사평", "이태원", "한강진", "버티고개", "약수", "청구", "신당", "동묘앞", "창신", "보문", "안암", "고려대", "월곡", "상월곡", "돌곶이", "석계", "태릉입구", "화랑대", "봉화산", "신내"
+      ],
+
+      // 7호선 (장암 ~ 석남 전 역)
+      "7호선": [
+        "장암", "도봉산", "수락산", "마들", "노원", "중계", "하계", "공릉", "태릉입구", "먹골", "중화", "상봉", "면목", "사가정", "용마산", "중곡", "군자", "어린이대공원", "건대입구", "자양", "청담", "강남구청", "학동", "논현", "반포", "고속터미널", "내방", "총신대입구(이수)", "남성", "숭실대입구", "상도", "장승배기", "신대방삼거리", "보라매", "신풍", "대림", "남구로", "가산디지털단지", "철산", "광명사거리", "천왕", "온수", "까치울", "부천종합운동장", "춘의", "신중동", "부천시청", "상동", "삼산체육관", "굴포천", "부평구청", "산곡", "석남"
+      ],
+
+      // 8호선 (별내 ~ 모란 전 역)
+      "8호선": [
+        "별내", "다산", "동구릉", "구리", "장자호수공원", "암사역사공원", "암사", "천호", "강동구청", "몽촌토성", "잠실", "석촌", "송파", "가락시장", "문정", "장지", "복정", "남위례", "산성", "남한산성입구", "단대오거리", "신흥", "수진", "모란"
+      ],
+
+      // 9호선 (개화 ~ 중앙보훈병원 전 역)
+      "9호선": [
+        "개화", "김포공항", "공항시장", "신방화", "마곡나루", "양천향교", "가양", "증미", "등촌", "염창", "신목동", "선유도", "당산", "국회의사당", "여의도", "샛강", "노량진", "노들", "흑석", "동작", "구반포", "신반포", "고속터미널", "사평", "신논현", "언주", "선정릉", "삼성중앙", "봉은사", "종합운동장", "삼전", "석촌고분", "석촌", "송파나루", "한성백제", "올림픽공원", "둔촌오륜", "중앙보훈병원"
+      ],
+
+      // 인천1호선 (계양 ~ 송도달빛축제공원 전 역)
+      "인천1호선": [
+        "계양", "귤현", "박촌", "임학", "계산", "경인교대입구", "작전", "갈산", "부평구청", "부평시장", "부평", "동수", "부평삼거리", "간석오거리", "인천시청", "예술회관", "인천터미널", "문학경기장", "선학", "신연수", "원인재", "동춘", "동막", "캠퍼스타운", "테크노파크", "지식정보단지", "인천대입구", "센트럴파크", "국제업무지구", "송도달빛축제공원"
+      ],
+
+      // 인천2호선 (검단오류 ~ 운연 전 역)
+      "인천2호선": [
+        "검단오류", "왕길", "검단사거리", "마전", "완정", "독정", "검암", "검바위", "아시아드경기장", "서구청", "가정", "가정중앙시장", "석남", "서부여성회관", "인천가좌", "가재울", "주안국가산단", "주안", "시민공원", "석바위시장", "인천시청", "석천사거리", "모래내시장", "만수", "남동구청", "인천대공원", "운연"
+      ],
+
+      // 공항철도 (인천공항2터미널 ~ 서울역 전 역)
+      "공항철도": [
+        "인천공항2터미널", "인천공항1터미널", "공항화물청사", "운서", "영종", "청라국제도시", "검암", "계양", "김포공항", "마곡나루", "디지털미디어시티", "홍대입구", "공덕", "서울역"
+      ],
+
+      // 신분당선 (신사 ~ 광교 전 역)
+      "신분당선": [
+        "신사", "논현", "신논현", "강남", "양재", "양재시민의숲", "청계산입구", "판교", "정자", "미금", "동천", "수지구청", "성복", "상현", "광교중앙", "광교"
+      ],
+
+      // 수인분당선 (청량리 ~ 왕십리 ~ 수원 ~ 인천 전 역)
+      "수인분당선": [
+        "청량리", "왕십리", "서울숲", "압구정로데오", "강남구청", "선정릉", "선릉", "한티", "도곡", "구룡", "개포동", "대모산입구", "수서", "복정", "가천대", "태평", "모란", "야탑", "이매", "서현", "수내", "정자", "미금", "오리", "죽전", "보정", "구성", "신갈", "기흥", "상갈", "청명", "영통", "망포", "매탄권선", "수원시청", "매교", "수원", "고색", "오목천", "어천", "야목", "사리", "한대앞", "중앙", "고잔", "초지", "안산", "신길온천", "정왕", "오이도", "달월", "월곶", "소래포구", "인천논현", "호구포", "남동인더스파크", "원인재", "연수", "송도", "인하대", "숭의", "신포", "인천"
+      ],
+
+      // 경의중앙선 (임진강 ~ 문산 ~ 서울역/용산 ~ 지평 전 역)
+      "경의중앙선": [
+        "임진강", "운천", "문산", "파주", "월롱", "금촌", "금릉", "운정", "야당", "탄현", "일산", "풍산", "백마", "곡산", "대곡", "능곡", "행신", "강매", "화전", "수색", "디지털미디어시티", "가좌", "홍대입구", "서강대", "공덕", "효창공원앞", "용산", "이촌", "서빙고", "한남", "옥수", "응봉", "왕십리", "청량리", "회기", "중랑", "상봉", "망우", "양원", "구리", "도농", "양정", "덕소", "도심", "팔당", "운길산", "양수", "신원", "국수", "아신", "오빈", "양평(경의)", "원덕", "용문", "지평"
+      ],
+      "경의중앙선_서울역": ["가좌", "신촌(경의)", "서울역"],
+
+      // 경춘선 (청량리/광운대 ~ 춘천 전 역)
+      "경춘선": [
+        "청량리", "회기", "중랑", "상봉", "망우", "신내", "갈매", "별내", "퇴계원", "사릉", "금곡", "평내호평", "천마산", "마석", "대성리", "청평", "상천", "가평", "굴봉산", "백양리", "강촌", "김유정", "남춘천", "춘천"
+      ],
+      "경춘선_광운대": ["광운대", "상봉"],
+
+      // 서해선 (일산 ~ 원시 전 역)
+      "서해선": [
+        "일산", "풍산", "백마", "곡산", "대곡", "능곡", "김포공항", "원종", "부천종합운동장", "소사", "소새울", "시흥대야", "신천", "신현", "시흥시청", "시흥능곡", "달미", "선부", "초지", "시우", "원시"
+      ],
+
+      // 김포골드라인 (양촌 ~ 김포공항 전 역)
+      "김포골드라인": [
+        "양촌", "구래", "마산", "장기", "운양", "걸포북변", "사우", "풍무", "고촌", "김포공항"
+      ],
+
+      // 우이신설선 (북한산우이 ~ 신설동 전 역)
+      "우이신설선": [
+        "북한산우이", "솔밭공원", "4.19민주묘지", "가오리", "화계", "삼양", "삼양사거리", "솔샘", "북한산보국문", "정릉", "성신여대입구", "보문", "신설동"
+      ],
+
+      // 신림선 (샛강 ~ 관악산 전 역)
+      "신림선": [
+        "샛강", "대방", "서울지방병무청", "보라매", "보라매공원", "보라매병원", "당곡", "신림", "서원", "서울대벤처타운", "관악산"
+      ],
+
+      // GTX-A (수서~동탄, 운정중앙~서울역)
+      "GTX-A": ["수서", "성남", "구성", "동탄"],
+      "GTX-A_북부": ["운정중앙", "킨텍스", "대곡", "연신내", "서울역"]
+    };
+
+    // 지선 키 -> 표시 노선명 매핑
+    function normalizeLineName(rawKey) {
+      return rawKey.split("_")[0];
+    }
+
+    // GPS 최단거리 계산용 주요 역 좌표 (위도, 경도)
+    const STATION_COORDS = {
+      "계양": [37.5715, 126.7363], "김포공항": [37.5624, 126.8012], "인천공항1터미널": [37.4475, 126.4525], "인천공항2터미널": [37.4682, 126.4331],
+      "부평": [37.4895, 126.7248], "부평구청": [37.5083, 126.7206], "인천시청": [37.4567, 126.7024], "송도달빛축제공원": [37.4071, 126.6275],
+      "검암": [37.5692, 126.6736], "인천": [37.4765, 126.6169], "부천": [37.4841, 126.7827], "신도림": [37.5087, 126.8913],
+      "영등포": [37.5156, 126.9074], "용산": [37.5299, 126.9647], "서울역": [37.5547, 126.9707], "시청": [37.5657, 126.9772],
+      "종각": [37.5702, 126.9830], "종로3가": [37.5704, 126.9921], "동대문": [37.5714, 127.0097], "청량리": [37.5802, 127.0468],
+      "홍대입구": [37.5568, 126.9237], "신촌": [37.5551, 126.9369], "합정": [37.5495, 126.9138], "당산": [37.5344, 126.9023],
+      "여의도": [37.5216, 126.9242], "노량진": [37.5142, 126.9424], "동작": [37.5029, 126.9803], "사당": [37.4765, 126.9816],
+      "교대": [37.4935, 127.0141], "강남": [37.4979, 127.0276], "선릉": [37.5045, 127.0489], "삼성": [37.5088, 127.0631],
+      "잠실": [37.5133, 127.1001], "건대입구": [37.5404, 127.0692], "성수": [37.5446, 127.0560], "왕십리": [37.5612, 127.0371],
+      "을지로3가": [37.5663, 126.9910], "동대문역사문화공원": [37.5651, 127.0079], "고속터미널": [37.5049, 127.0049],
+      "신사": [37.5163, 127.0201], "양재": [37.4842, 127.0341], "수서": [37.4874, 127.1019], "판교": [37.3948, 127.1112],
+      "정자": [37.3670, 127.1081], "광교": [37.3021, 127.0445], "수원": [37.2659, 127.0001], "일산": [37.6820, 126.7695],
+      "의정부": [37.7381, 127.0460], "동탄": [37.2003, 127.0957], "공덕": [37.5440, 126.9516], "연신내": [37.6189, 126.9210],
+      "상봉": [37.5964, 127.0850], "천호": [37.5387, 127.1235], "모란": [37.4321, 127.1290], "오이도": [37.3621, 126.7387],
+      "소사": [37.4827, 126.7955], "대곡": [37.6316, 126.8110], "구리": [37.6034, 127.1436], "가산디지털단지": [37.4810, 126.8823]
+    };
+
+    /* ============================================================
+       3. 주요 환승역 20곳 상세 내비게이션 가이드
+       ============================================================ */
+    const TRANSFER_GUIDES = {
+      "서울역": {
+        walkMin: 5, fastDoor: "6-3",
+        steps: [
+          { icon: "🚪", title: "6-3번 문으로 하차 후 '지하철 환승' 확인", desc: "1·4호선과 공항철도·GTX-A·KTX 동선이 겹치므로 '지하철 환승' 안내판을 우선 확인하세요.", tip: "공항철도는 지하 7층에 있어 여유 시간을 5~7분 잡으세요." },
+          { icon: "⬇️", title: "에스컬레이터 연속 이동", desc: "호선 색상 유도선을 따라 지하 연결 통로로 이동합니다.", tip: "짐이 많다면 엘리베이터 표지판을 따라 이동하세요." },
+          { icon: "🧭", title: "환승 전용 게이트 통과", desc: "공항철도 환승 시 교통카드를 태그하고 승강장 층으로 내려갑니다.", tip: "GTX-A는 승강장 방향을 전광판에서 다시 확인하세요." }
+        ]
+      },
+      "강남": {
+        walkMin: 4, fastDoor: "2-1",
+        steps: [
+          { icon: "🚪", title: "열차 끝/앞쪽 빠른 환승 문 하차", desc: "2호선 ↔ 신분당선 환승은 승강장 끝단(2-1 / 9-4번 문) 에스컬레이터가 가장 빠릅니다.", tip: "출퇴근 시간에는 계단 앞이 붐비므로 미리 이동하세요." },
+          { icon: "⬇️", title: "긴 에스컬레이터로 지하 심층 이동", desc: "신분당선은 깊은 지하에 위치해 약 120m 이동이 필요합니다.", tip: "신분당선 추가 운임 게이트가 있으니 교통카드를 준비하세요." },
+          { icon: "🚇", title: "행선지 확인 후 승강장 진입", desc: "신사 방면 또는 판교·광교 방면 전광판을 확인한 뒤 탑승하세요.", tip: "배차 간격이 짧아 곧 다음 열차가 도착합니다." }
+        ]
+      },
+      "고속터미널": {
+        walkMin: 6, fastDoor: "3-4",
+        steps: [
+          { icon: "🚪", title: "3-4번 문으로 하차", desc: "3·7·9호선이 만나는 대형 환승역이므로 천장 이정표를 꼭 확인하세요.", tip: "9호선 환승은 도보 거리가 길어 6분 이상 권장합니다." },
+          { icon: "➡️", title: "지하 환승 통로 직진 (약 160m)", desc: "큰 호선 색상 안내판을 따라 쇼핑몰 출구가 아닌 환승 통로로 직진합니다.", tip: "9호선 이용 시 급행/일반 정차 위치를 확인하세요." },
+          { icon: "⬆️", title: "에스컬레이터로 목표 노선 이동", desc: "안내판이 가리키는 에스컬레이터를 타고 승강장으로 올라갑니다.", tip: "중간 갈림길에서 색상을 한 번 더 체크하세요." }
+        ]
+      },
+      "홍대입구": {
+        walkMin: 5, fastDoor: "1-2",
+        steps: [
+          { icon: "🚪", title: "빠른 환승 문(1-2번) 하차", desc: "2호선 ↔ 공항철도·경의중앙선 환승 통로는 승강장 끝단에 있습니다.", tip: "주말에는 인파가 많으니 바닥 유도선을 따라가세요." },
+          { icon: "➡️", title: "무빙워크 연결 통로 직진", desc: "무빙워크를 이용해 약 180m 이동합니다.", tip: "공항철도는 배차 간격이 길어 도착 전광판을 먼저 보세요." },
+          { icon: "⬇️", title: "목표 호선 승강장으로 내려가기", desc: "인천공항/서울역/문산/용산 방향을 확인하고 탑승하세요.", tip: "환승 게이트 통과 시 교통카드를 준비하세요." }
+        ]
+      },
+      "신도림": {
+        walkMin: 3, fastDoor: "5-1",
+        steps: [
+          { icon: "🚪", title: "5-1번 문으로 미리 이동해 하차", desc: "1·2호선 환승이 집중되는 역으로 정차 전 문 앞에 대기하면 편리합니다.", tip: "5-1번 문 바로 앞이 환승 계단입니다." },
+          { icon: "⬇️", title: "중앙 환승 통로로 내려가기", desc: "바닥의 초록/파랑 유도선을 따라 중앙 통로로 이동합니다.", tip: "내선(강남)/외선(홍대입구) 방향을 미리 확인하세요." },
+          { icon: "🧭", title: "갈림길에서 행선지 방향 선택", desc: "좌·우 표지판을 보고 가야 할 방향 승강장으로 올라갑니다.", tip: "에스컬레이터와 계단이 양쪽에 있습니다." }
+        ]
+      },
+      "김포공항": {
+        walkMin: 4, fastDoor: "3-2",
+        steps: [
+          { icon: "🚪", title: "3-2번 문으로 하차", desc: "5호선·9호선·공항철도·서해선·김포골드라인이 모두 모이는 핵심 허브입니다.", tip: "공항 터미널 출구와 헷갈리지 않게 '환승' 표지판을 보세요." },
+          { icon: "⬆️", title: "대합실 에스컬레이터 이동", desc: "색상별 큰 안내판을 따라 이동하려는 노선 층으로 갑니다.", tip: "9호선 급행/일반 승강장 위치를 꼭 확인하세요." },
+          { icon: "🚇", title: "목표 노선 승강장 도착", desc: "행선지와 출발 시간을 확인한 뒤 탑승하세요.", tip: "서해선·김포골드라인은 환승 거리가 다소 깁니다." }
+        ]
+      },
+      "계양": {
+        walkMin: 2, fastDoor: "3-2",
+        steps: [
+          { icon: "🚪", title: "3-2번 문으로 하차", desc: "계양역은 인천1호선 ↔ 공항철도 환승이 매우 짧고 간편합니다.", tip: "환승 게이트를 통과해야 하므로 카드를 미리 꺼내세요." },
+          { icon: "⬆️", title: "환승 에스컬레이터 탑승", desc: "고가 승강장(공항철도)과 지상층(인천1호선) 사이로 이동합니다.", tip: "도보 약 2분이면 충분히 도착합니다." },
+          { icon: "🚇", title: "승강장 도착 및 방향 확인", desc: "서울역/인천공항 또는 부평/송도 방향을 확인하고 탑승하세요.", tip: "배차 간격 전광판을 확인하면 좋습니다." }
+        ]
+      },
+      "부평": {
+        walkMin: 4, fastDoor: "2-3",
+        steps: [
+          { icon: "🚪", title: "2-3번 문으로 하차", desc: "1호선 ↔ 인천1호선 환승 시 지하 대합실을 경유합니다.", tip: "지하상가 출구로 빠져나가지 않게 주의하세요." },
+          { icon: "⬆️", title: "중앙 계단으로 대합실 이동", desc: "파란색(1호선) / 하늘색(인천1호선) 표지판을 따라갑니다.", tip: "개찰구 안쪽 환승 통로로 이동하세요." },
+          { icon: "🚇", title: "목표 호선 승강장 진입", desc: "계양/송도 또는 서울/인천 방면을 확인하세요.", tip: "1호선 급행열차 정차 여부를 확인하면 빠릅니다." }
+        ]
+      },
+      "사당": {
+        walkMin: 3, fastDoor: "4-2",
+        steps: [
+          { icon: "🚪", title: "4-2번 문으로 하차", desc: "2호선 ↔ 4호선 환승 계단이 중앙에 모여 있어 접근이 빠릅니다.", tip: "출퇴근 시간에는 계단이 매우 혼잡합니다." },
+          { icon: "⬆️", title: "중앙 계단으로 한 층 이동", desc: "파란색(2호선 초록 / 4호선 하늘) 안내판을 따라 이동합니다.", tip: "서울역/오이도 방면 갈림길을 확인하세요." },
+          { icon: "🚇", title: "승강장 도착", desc: "강남·교대 방면 또는 서울역·오이도 방면 열차에 탑승하세요.", tip: "도보 약 2~3분 소요됩니다." }
+        ]
+      },
+      "교대": {
+        walkMin: 3, fastDoor: "6-2",
+        steps: [
+          { icon: "🚪", title: "6-2번 문으로 하차", desc: "2호선 ↔ 3호선 환승 통로는 중앙 계단으로 이어집니다.", tip: "출구 방향과 혼동하지 않게 '환승' 표지판을 보세요." },
+          { icon: "⬇️", title: "환승 계단/에스컬레이터 이용", desc: "주황색(3호선) 또는 초록색(2호선) 유도선을 따라 이동합니다.", tip: "도보 약 3분 내외입니다." },
+          { icon: "🚇", title: "승강장 도착", desc: "고속터미널/수서 또는 강남/사당 방면 전광판을 확인하세요.", tip: "열차 진입 안내 방송에 귀 기울이세요." }
+        ]
+      },
+      "왕십리": {
+        walkMin: 3, fastDoor: "5-4",
+        steps: [
+          { icon: "🚪", title: "5-4번 문으로 하차", desc: "2·5호선·수인분당선·경의중앙선이 만나는 편리한 광장형 환승역입니다.", tip: "안내판이 크게 잘 되어 있어 초행길에도 쉽습니다." },
+          { icon: "⬇️", title: "중앙 에스컬레이터로 층 이동", desc: "목표 노선 색상의 에스컬레이터로 이동합니다.", tip: "경의중앙선·수인분당선은 배차 간격을 확인하세요." },
+          { icon: "🚇", title: "승강장 도착", desc: "행선지를 확인하고 안전선 뒤에서 대기하세요.", tip: "도보 약 3~4분 소요됩니다." }
+        ]
+      },
+      "잠실": {
+        walkMin: 4, fastDoor: "8-3",
+        steps: [
+          { icon: "🚪", title: "8-3번 문으로 하차", desc: "2호선 ↔ 8호선 환승 시 지하 연결 통로로 이동합니다.", tip: "롯데월드 방면 인파가 많아 우측 통행을 권장합니다." },
+          { icon: "➡️", title: "8호선 분홍색 안내판 따라 직진", desc: "약 100m 직진 후 에스컬레이터로 내려갑니다.", tip: "쇼핑몰 출구로 나가지 않도록 주의하세요." },
+          { icon: "🚇", title: "승강장 도착", desc: "별내/천호 방면 또는 모란/가락시장 방면을 확인하세요.", tip: "도보 약 4분 소요됩니다." }
+        ]
+      },
+      "건대입구": {
+        walkMin: 3, fastDoor: "3-3",
+        steps: [
+          { icon: "🚪", title: "3-3번 문으로 하차", desc: "2호선(고가) ↔ 7호선(지하) 환승 구조입니다.", tip: "에스컬레이터를 이용하면 편리합니다." },
+          { icon: "⬇️", title: "중앙 환승 계단·에스컬레이터 이동", desc: "올리브색(7호선) 또는 초록색(2호선) 유도선을 따라갑니다.", tip: "약 3분이면 승강장에 도착합니다." },
+          { icon: "🚇", title: "승강장 도착", desc: "행선지를 확인한 뒤 탑승하세요.", tip: "저녁 시간대에는 인파가 많으니 여유를 두세요." }
+        ]
+      },
+      "종로3가": {
+        walkMin: 5, fastDoor: "7-1",
+        steps: [
+          { icon: "🚪", title: "7-1번 문으로 하차", desc: "1·3·5호선 환승역으로, 1호선 ↔ 5호선 동선이 가장 깁니다.", tip: "여유 시간을 5분 이상 잡으세요." },
+          { icon: "➡️", title: "긴 환승 통로 & 무빙워크 이용", desc: "바닥 유도선을 따라 이동합니다.", tip: "계단 대신 무빙워크가 있는 구간을 활용하세요." },
+          { icon: "🚇", title: "승강장 도착", desc: "목표 노선 방향을 전광판에서 확인하세요.", tip: "3호선 경유 환승이 더 빠를 때도 있습니다." }
+        ]
+      },
+      "동대문역사문화공원": {
+        walkMin: 4, fastDoor: "4-3",
+        steps: [
+          { icon: "🚪", title: "4-3번 문으로 하차", desc: "2·4·5호선이 만나는 역으로 환승 통로가 명확히 표시되어 있습니다.", tip: "5호선 환승 시 에스컬레이터 이동 거리가 약간 깁니다." },
+          { icon: "➡️", title: "색상별 환승 통로 이동", desc: "보라(5호선)/하늘(4호선)/초록(2호선) 안내판을 따라가세요.", tip: "도보 약 3~5분 소요됩니다." },
+          { icon: "🚇", title: "승강장 도착", desc: "행선지를 확인하고 탑승하세요.", tip: "개찰구 밖으로 나가지 않도록 주의!" }
+        ]
+      },
+      "여의도": {
+        walkMin: 4, fastDoor: "5-2",
+        steps: [
+          { icon: "🚪", title: "5-2번 문으로 하차", desc: "5호선 ↔ 9호선 환승역으로 출퇴근 시간 매우 혼잡합니다.", tip: "9호선 급행 이용 시 급행 정차 위치를 확인하세요." },
+          { icon: "⬇️", title: "에스컬레이터로 층 이동", desc: "골드(9호선) 또는 보라(5호선) 안내판을 따라갑니다.", tip: "도보 약 3~4분 소요됩니다." },
+          { icon: "🚇", title: "승강장 도착", desc: "중앙보훈병원/김포공항/방화/하남 방면을 확인하세요.", tip: "열차 도착 전 미리 줄을 서세요." }
+        ]
+      },
+      "노량진": {
+        walkMin: 4, fastDoor: "3-2",
+        steps: [
+          { icon: "🚪", title: "3-2번 문으로 하차", desc: "1호선(지상) ↔ 9호선(지하) 환승 구조입니다.", tip: "에스컬레이터 이동 거리가 꽤 깁니다." },
+          { icon: "⬇️", title: "지하 연결 통로로 이동", desc: "환승 게이트를 통과하며 9호선/1호선 방향 표지를 확인합니다.", tip: "교통카드를 미리 준비하세요." },
+          { icon: "🚇", title: "승강장 도착", desc: "급행·일반 열차 구분을 꼭 확인하고 탑승하세요.", tip: "도보 약 4~5분 소요됩니다." }
+        ]
+      },
+      "시청": {
+        walkMin: 3, fastDoor: "2-4",
+        steps: [
+          { icon: "🚪", title: "2-4번 문으로 하차", desc: "1호선 ↔ 2호선 환승 통로가 비교적 짧습니다.", tip: "2호선 외선/내선 방향을 주의해서 보세요." },
+          { icon: "⬆️", title: "대합실 경유 환승 통로 이동", desc: "초록(2호선) / 파랑(1호선) 유도선을 따라갑니다.", tip: "약 3분이면 충분합니다." },
+          { icon: "🚇", title: "승강장 도착", desc: "행선지를 확인하고 탑승하세요.", tip: "출퇴근 시간에는 안전선 뒤에서 대기하세요." }
+        ]
+      },
+      "을지로3가": {
+        walkMin: 3, fastDoor: "4-1",
+        steps: [
+          { icon: "🚪", title: "4-1번 문으로 하차", desc: "2호선 ↔ 3호선 환승이 매우 빠르고 편리한 구조입니다.", tip: "승강장 중앙 계단만 이용하면 됩니다." },
+          { icon: "⬇️", title: "중앙 계단으로 한 층 이동", desc: "주황(3호선) / 초록(2호선) 표지판을 확인하세요.", tip: "도보 약 2분 내외로 매우 빠릅니다." },
+          { icon: "🚇", title: "승강장 도착", desc: "행선지를 확인하고 탑승하세요.", tip: "3호선 대화/오금 방면을 다시 체크하세요." }
+        ]
+      },
+      "신사": {
+        walkMin: 4, fastDoor: "6-1",
+        steps: [
+          { icon: "🚪", title: "6-1번 문으로 하차", desc: "3호선 ↔ 신분당선 환승 시 긴 에스컬레이터를 이용합니다.", tip: "신분당선 추가 운임 게이트가 있습니다." },
+          { icon: "⬇️", title: "신분당선 심층 승강장으로 이동", desc: "빨간색(신분당선) 또는 주황색(3호선) 표지판을 따라갑니다.", tip: "도보 약 4분 소요됩니다." },
+          { icon: "🚇", title: "승강장 도착", desc: "강남·판교·광교 또는 대화·오금 방면을 확인하세요.", tip: "행선지 전광판을 확인하고 탑승하세요." }
+        ]
+      }
+    };
+
+    // 인기 빠른 환승 경로
+    const QUICK_ROUTES = [
+      { start: "계양", end: "강남" },
+      { start: "부평", end: "잠실" },
+      { start: "인천공항1터미널", end: "판교" },
+      { start: "수원", end: "홍대입구" },
+      { start: "일산", end: "서울역" },
+      { start: "의정부", end: "고속터미널" },
+      { start: "김포공항", end: "여의도" }
+    ];
+
+    /* ============================================================
+       4. 그래프 구축 & 다익스트라 경로 탐색
+       ============================================================ */
+    const STATIONS_MAP = {}; // stationName -> { name, lines: Set, coords }
+    const ADJ_LIST = {};     // stationName -> [{ to, line }]
+
+    function buildGraph() {
+      Object.entries(LINE_SEQUENCES).forEach(([rawKey, seq]) => {
+        const line = normalizeLineName(rawKey);
+        for (let i = 0; i < seq.length; i++) {
+          const cur = seq[i];
+          if (!STATIONS_MAP[cur]) {
+            STATIONS_MAP[cur] = {
+              name: cur,
+              lines: new Set(),
+              coords: STATION_COORDS[cur] || null
+            };
+          }
+          STATIONS_MAP[cur].lines.add(line);
+          if (!ADJ_LIST[cur]) ADJ_LIST[cur] = [];
+
+          if (i + 1 < seq.length) {
+            const nxt = seq[i + 1];
+            if (!STATIONS_MAP[nxt]) {
+              STATIONS_MAP[nxt] = {
+                name: nxt,
+                lines: new Set(),
+                coords: STATION_COORDS[nxt] || null
+              };
+            }
+            STATIONS_MAP[nxt].lines.add(line);
+            if (!ADJ_LIST[nxt]) ADJ_LIST[nxt] = [];
+
+            ADJ_LIST[cur].push({ to: nxt, line });
+            ADJ_LIST[nxt].push({ to: cur, line });
+          }
+        }
+      });
+    }
+
+    buildGraph();
+
+    const ALL_STATIONS = Object.values(STATIONS_MAP)
+      .map((s) => ({ name: s.name, lines: Array.from(s.lines), coords: s.coords }))
+      .sort((a, b) => a.name.localeCompare(b.name, "ko"));
+
+    const GPS_STATIONS = ALL_STATIONS.filter((s) => s.coords !== null);
+    const UNIQUE_LINES = Object.keys(LINE_COLORS);
+
+    function findBestRoute(startName, endName, mode = "minTransfer") {
+      if (startName === endName) return null;
+      if (!STATIONS_MAP[startName] || !STATIONS_MAP[endName]) return null;
+
+      // mode: 'minTransfer' (환승 페널티 12) vs 'shortest' (환승 페널티 2.5)
+      const transferPenalty = mode === "minTransfer" ? 12 : 2.5;
+      const dist = new Map();
+      const prev = new Map();
+      const pq = [];
+
+      Array.from(STATIONS_MAP[startName].lines).forEach((line) => {
+        const key = `${startName}|${line}`;
+        dist.set(key, 0);
+        pq.push({ station: startName, line, cost: 0 });
+      });
+
+      let bestEndKey = null;
+      let bestEndCost = Infinity;
+
+      while (pq.length > 0) {
+        pq.sort((a, b) => a.cost - b.cost);
+        const current = pq.shift();
+        const curKey = `${current.station}|${current.line}`;
+
+        if (current.cost > (dist.get(curKey) ?? Infinity)) continue;
+        if (current.station === endName) {
+          if (current.cost < bestEndCost) {
+            bestEndCost = current.cost;
+            bestEndKey = curKey;
+          }
+          continue;
+        }
+
+        const neighbors = ADJ_LIST[current.station] || [];
+        for (const edge of neighbors) {
+          const isTransfer = edge.line !== current.line;
+          const stepCost = edge.line === "GTX-A" ? 0.5 : 1; // GTX-A 속도 가중치
+          const nextCost = current.cost + stepCost + (isTransfer ? transferPenalty : 0);
+          const nextKey = `${edge.to}|${edge.line}`;
+
+          if (nextCost < (dist.get(nextKey) ?? Infinity)) {
+            dist.set(nextKey, nextCost);
+            prev.set(nextKey, { station: current.station, line: current.line });
+            pq.push({ station: edge.to, line: edge.line, cost: nextCost });
+          }
+        }
+      }
+
+      if (!bestEndKey) return null;
+
+      const rawSteps = [];
+      let trace = bestEndKey;
+      while (trace) {
+        const [st, ln] = trace.split("|");
+        rawSteps.push({ station: st, line: ln });
+        const p = prev.get(trace);
+        trace = p ? `${p.station}|${p.line}` : null;
+      }
+      rawSteps.reverse();
+
+      // 구간(leg) 압축
+      const legs = [];
+      let curLeg = { line: rawSteps[0].line, stations: [rawSteps[0].station] };
+      for (let i = 1; i < rawSteps.length; i++) {
+        const item = rawSteps[i];
+        if (item.line === curLeg.line) {
+          curLeg.stations.push(item.station);
+        } else {
+          const transferStation = curLeg.stations[curLeg.stations.length - 1];
+          legs.push(curLeg);
+          curLeg = { line: item.line, stations: [transferStation, item.station] };
+        }
+      }
+      legs.push(curLeg);
+
+      let totalStops = 0;
+      let totalMinutes = 0;
+      legs.forEach((leg) => {
+        const count = Math.max(1, leg.stations.length - 1);
+        totalStops += count;
+        totalMinutes += leg.line === "GTX-A" ? count * 5 : count * 2;
+      });
+
+      const transfers = [];
+      for (let i = 0; i < legs.length - 1; i++) {
+        const fromLine = legs[i].line;
+        const toLine = legs[i + 1].line;
+        const stationName = legs[i].stations[legs[i].stations.length - 1];
+        const custom = TRANSFER_GUIDES[stationName];
+        const walkMin = custom ? custom.walkMin : 4;
+        const fastDoor = custom ? custom.fastDoor : "4-2";
+        totalMinutes += walkMin;
+
+        const guideSteps = custom
+          ? custom.steps.map((s) => ({ ...s }))
+          : [
+              {
+                icon: "🚪",
+                title: `${fastDoor}번 문으로 하차하세요`,
+                desc: `${stationName}역에서 ${fromLine} 하차 후 ${toLine} 환승 통로 방향 표지판을 확인하세요.`,
+                tip: "빠른 환승 문 근처에서 미리 대기하면 시간을 절약할 수 있습니다."
+              },
+              {
+                icon: "➡️",
+                title: `${toLine} 색상 안내판을 따라 이동`,
+                desc: `천장과 바닥의 ${toLine} 안내 표지판을 보며 에스컬레이터 또는 계단으로 약 ${walkMin}분 이동하세요.`,
+                tip: `${stationName}역은 표준 환승 동선 기준 도보 약 ${walkMin}분 소요됩니다.`
+              },
+              {
+                icon: "🚇",
+                title: `${toLine} 승강장 도착`,
+                desc: `${legs[i + 1].stations[1] || endName} 방면 행선지를 전광판에서 확인한 뒤 탑승하세요.`,
+                tip: "열차 진입 전 승강장 방향을 한 번 더 확인하세요!"
+              }
+            ];
+
+        guideSteps.push({
+          icon: "✅",
+          title: `${toLine} 탑승 준비 완료`,
+          desc: `이제 열차에 탑승해 ${legs[i + 1].stations[legs[i + 1].stations.length - 1]}역 방면으로 이동하시면 됩니다.`,
+          tip: `다음 구간은 ${legs[i + 1].stations.length - 1}개 역 이동입니다.`
+        });
+
+        transfers.push({
+          station: stationName,
+          fromLine,
+          toLine,
+          walkMin,
+          fastDoor,
+          nextDirection: `${legs[i + 1].stations[1] || endName} 방면`,
+          isCustom: Boolean(custom),
+          steps: guideSteps
+        });
+      }
+
+      return {
+        start: startName,
+        end: endName,
+        mode,
+        legs,
+        transfers,
+        totalStops,
+        totalMinutes: Math.max(2, Math.round(totalMinutes))
+      };
+    }
+
+    /* ============================================================
+       5. 상태 관리 & UI 헬퍼
+       ============================================================ */
+    const state = {
+      mode: "minTransfer",
+      currentRoute: null,
+      activeTransferIdx: 0,
+      currentStepIdx: 0
+    };
+
+    const screens = {
+      search: document.getElementById("screen-search"),
+      summary: document.getElementById("screen-summary"),
+      nav: document.getElementById("screen-nav"),
+      settings: document.getElementById("screen-settings")
+    };
+
+    const startInput = document.getElementById("startInput");
+    const endInput = document.getElementById("endInput");
+    const startDropdown = document.getElementById("startDropdown");
+    const endDropdown = document.getElementById("endDropdown");
+    const clearStartBtn = document.getElementById("clearStartBtn");
+    const clearEndBtn = document.getElementById("clearEndBtn");
+    const gpsBtn = document.getElementById("gpsBtn");
+    const gpsStatusBox = document.getElementById("gpsStatusBox");
+    const swapBtn = document.getElementById("swapBtn");
+    const findRouteBtn = document.getElementById("findRouteBtn");
+    const headerBackBtn = document.getElementById("headerBackBtn");
+    const brandHomeBtn = document.getElementById("brandHomeBtn");
+    const backToSearchBtn = document.getElementById("backToSearchBtn");
+    const primaryNavStartBtn = document.getElementById("primaryNavStartBtn");
+    const prevStepBtn = document.getElementById("prevStepBtn");
+    const nextStepBtn = document.getElementById("nextStepBtn");
+    const backToSummaryBtn = document.getElementById("backToSummaryBtn");
+    const reviewNavBtn = document.getElementById("reviewNavBtn");
+    const restartRouteBtn = document.getElementById("restartRouteBtn");
+    const toastEl = document.getElementById("toast");
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+    }
+
+    function showScreen(name) {
+      Object.values(screens).forEach((s) => s.classList.remove("active"));
+      screens[name].classList.add("active");
+      headerBackBtn.classList.toggle("hidden", name === "search");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function getLineColor(line) {
+      return LINE_COLORS[line] || "#3182f6";
+    }
+
+    const stn = (n) => (/역$/.test(n) ? n : n + "역");
+    function textOn(hex) {
+      const n = parseInt(hex.slice(1), 16);
+      return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 160 ? "#15181c" : "#fff";
+    }
+    function badgeHtml(line, small = false) {
+      const c = getLineColor(line), m = line.match(/^(\d)호선$/);
+      const t = m ? m[1] : line.replace(/^인천(\d)호선$/, "인$1");
+      return `<span class="lb${m ? " n" : ""}${small ? " s" : ""}" style="background:${c};color:${textOn(c)}" title="${line}">${t}</span>`;
+    }
+    
+    function setMode(mode, reSearch = false) {
+      state.mode = mode;
+      document.querySelectorAll("[data-mode]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.mode === mode);
+      });
+      if (reSearch && state.currentRoute) {
+        const route = findBestRoute(state.currentRoute.start, state.currentRoute.end, mode);
+        if (route) {
+          state.currentRoute = route;
+          renderSummary(route);
+        }
+      }
+    }
+
+    function calcDistanceKm(lat1, lng1, lat2, lng2) {
+      const R = 6371;
+      const dLat = ((lat2 - lat1) * Math.PI) / 180;
+      const dLng = ((lng2 - lng1) * Math.PI) / 180;
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos((lat1 * Math.PI) / 180) *
+          Math.cos((lat2 * Math.PI) / 180) *
+          Math.sin(dLng / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function findNearestStation(lat, lng) {
+      let best = GPS_STATIONS[0];
+      let minDist = Infinity;
+      GPS_STATIONS.forEach((st) => {
+        const d = calcDistanceKm(lat, lng, st.coords[0], st.coords[1]);
+        if (d < minDist) {
+          minDist = d;
+          best = st;
+        }
+      });
+      return { station: best.name, distanceKm: minDist };
+    }
+
+    /* ============================================================
+       6. 자동완성 & GPS
+       ============================================================ */
+    const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+    const isJamo = (c) => /[ㄱ-ㅎ]/.test(c);
+    const choOf = (ch) => { const k = ch.charCodeAt(0) - 0xac00; return k >= 0 && k < 11172 ? CHO[Math.floor(k / 588)] : ch; };
+    const cleanQ = (v) => { v = v.trim().toLowerCase(); return v.length > 1 ? v.replace(/역$/, "") : v; };
+    const syncClear = (inp, btn) => btn.classList.toggle("hidden", !inp.value);
+
+    // 초성(ㄱㄴ)·일반 글자·섞어 쓰기(강ㄴ) 모두 지원. 일치 시작 위치를 반환, 없으면 -1
+    function matchIndex(name, q) {
+      const i = name.toLowerCase().indexOf(q);
+      if (i >= 0) return i;
+      const s = [...q];
+      if (!s.some(isJamo)) return -1;
+      const n = [...name];
+      for (let a = 0; a + s.length <= n.length; a++) {
+        if (s.every((c, j) => (isJamo(c) ? choOf(n[a + j]) === c : n[a + j] === c))) return a;
+      }
+      return -1;
+    }
+
+    function searchStations(q) {
+      const out = [];
+      for (const s of ALL_STATIONS) {
+        const i = matchIndex(s.name, q);
+        if (i >= 0) out.push({ s, i });
+        else if (s.lines.some((l) => l.toLowerCase().includes(q))) out.push({ s, i: 99 });
+      }
+      return out.sort((a, b) => a.i - b.i || a.s.name.length - b.s.name.length);
+    }
+
+    function setupAutocomplete(inputEl, dropdownEl, clearBtnEl) {
+      let hits = [];
+      const pick = (s) => { inputEl.value = s.name; syncClear(inputEl, clearBtnEl); dropdownEl.classList.remove("open"); };
+      const renderList = () => {
+        const q = cleanQ(inputEl.value);
+        hits = q ? searchStations(q) : ALL_STATIONS.slice(0, 24).map((s) => ({ s, i: 99 }));
+        dropdownEl.innerHTML = "";
+        if (!hits.length) dropdownEl.innerHTML = '<div class="ac-empty">일치하는 역이 없어요. 초성만 써도 찾을 수 있어요.</div>';
+        hits.slice(0, 30).forEach(({ s, i }) => {
+          const el = document.createElement("div");
+          el.className = "ac-item";
+          const nm = i < 99 ? `${s.name.slice(0, i)}<b>${s.name.slice(i, i + q.length)}</b>${s.name.slice(i + q.length)}` : s.name;
+          el.innerHTML = `<span>${nm}${/역$/.test(s.name) ? "" : "역"}</span><span class="ls">${s.lines.map((l) => badgeHtml(l, true)).join("")}</span>`;
+          el.addEventListener("mousedown", (e) => { e.preventDefault(); pick(s); });
+          dropdownEl.appendChild(el);
+        });
+        dropdownEl.classList.add("open");
+      };
+      inputEl.addEventListener("focus", renderList);
+      inputEl.addEventListener("input", () => { syncClear(inputEl, clearBtnEl); renderList(); });
+      inputEl.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") dropdownEl.classList.remove("open");
+        else if (e.key === "Enter") {
+          e.preventDefault();
+          if (dropdownEl.classList.contains("open") && hits[0]) pick(hits[0].s);
+          else runSearch();
+        }
+      });
+      inputEl.addEventListener("blur", () => setTimeout(() => dropdownEl.classList.remove("open"), 150));
+      clearBtnEl.addEventListener("click", () => { inputEl.value = ""; syncClear(inputEl, clearBtnEl); inputEl.focus(); });
+    }
+
+    function normalizeStationName(input) {
+      const raw = input.trim();
+      if (STATIONS_MAP[raw]) return raw;
+      const c = cleanQ(input);
+      if (STATIONS_MAP[c]) return c;
+      const h = searchStations(c).find((x) => x.i < 99);
+      return h ? h.s.name : null;
+    }
+
+    function setGps(kind, html) { gpsStatusBox.className = "gps " + kind; gpsStatusBox.innerHTML = html; }
+    function handleGps() {
+      setGps("", "현재 위치를 확인하는 중이에요…");
+      const use = (name) => { startInput.value = name; syncClear(startInput, clearStartBtn); };
+      const fallback = (why) => { use("계양"); setGps("warn", `${why} 계양역으로 임시 설정했어요.`); showToast("임시 위치: 계양역"); };
+      if (!navigator.geolocation) return fallback("이 브라우저는 위치 기능을 지원하지 않아서");
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const n = findNearestStation(pos.coords.latitude, pos.coords.longitude);
+          use(n.station);
+          setGps("", `가장 가까운 역은 <b>${stn(n.station)}</b> (약 ${n.distanceKm.toFixed(1)}km)이에요.`);
+          showToast(`${stn(n.station)}을 출발역으로 정했어요`);
+        },
+        () => fallback("위치 권한이 없어서"),
+        { enableHighAccuracy: false, timeout: 4500, maximumAge: 60000 }
+      );
+    }
+
+    /* ============================================================
+       7. 경로 요약 & 내비게이션 렌더링
+       ============================================================ */
+    function runSearch() {
+      const start = normalizeStationName(startInput.value);
+      const end = normalizeStationName(endInput.value);
+
+      if (!start) {
+        showToast("출발역을 수도권 지하철 목록에서 선택해 주세요.");
+        startInput.focus();
+        return;
+      }
+      if (!end) {
+        showToast("도착역을 수도권 지하철 목록에서 선택해 주세요.");
+        endInput.focus();
+        return;
+      }
+      if (start === end) {
+        showToast("출발역과 도착역이 같습니다. 다르게 입력해 주세요.");
+        return;
+      }
+
+      const route = findBestRoute(start, end, state.mode);
+      if (!route) {
+        showToast("연결된 경로를 찾을 수 없습니다.");
+        return;
+      }
+
+      startInput.value = start;
+      endInput.value = end;
+      state.currentRoute = route;
+      renderSummary(route);
+      showScreen("summary");
+    }
+
+    function renderSummary(route) {
+      document.getElementById("sumTotalTime").textContent = `약 ${route.totalMinutes}분`;
+      document.getElementById("sumTransferCount").textContent = route.transfers.length ? `${route.transfers.length}회` : "없음";
+      document.getElementById("sumStopCount").textContent = `${route.totalStops}개`;
+      const cnt = (l) => Math.max(1, l.stations.length - 1);
+      const mins = (l) => (l.line === "GTX-A" ? cnt(l) * 5 : cnt(l) * 2);
+      document.getElementById("routeStrip").innerHTML =
+        `<div class="b2">${route.legs.map((l) => `<i style="flex:${cnt(l)};background:${getLineColor(l.line)}"></i>`).join("")}</div><p><span>${route.start}</span><span>${route.end}</span></p>`;
+
+      const ol = document.getElementById("summaryFlowContainer");
+      ol.innerHTML = "";
+      let n = 0;
+      const row = (cls, u, d, body) => {
+        const li = document.createElement(cls === "mid" ? "div" : "li");
+        li.className = "rw " + cls;
+        li.style.setProperty("--i", cls === "mid" ? n : n++);
+        if (u) li.style.setProperty("--u", u);
+        if (d) li.style.setProperty("--d", d);
+        li.innerHTML = `<div class="tk">${cls === "thru" ? "" : '<span class="dot"></span>'}${u ? '<span class="up"></span>' : ""}${d ? '<span class="dn"></span>' : ""}</div><div class="bd">${body}</div>`;
+        return li;
+      };
+
+      const first = route.legs[0];
+      ol.appendChild(row("big start", null, getLineColor(first.line), `<div class="nm">${stn(route.start)}</div><div class="sub">${first.stations[1] || route.end} 방면</div>`));
+
+      route.legs.forEach((leg, i) => {
+        const col = getLineColor(leg.line);
+        const mids = leg.stations.slice(1, -1);
+        ol.appendChild(row("thru", null, col, `<div class="leg">${badgeHtml(leg.line, true)}<span>${cnt(leg)}개 역, 약 ${mins(leg)}분</span>${mids.length ? `<button type="button" class="txt tg" data-t="m${i}">경유역 ${mids.length}곳 보기</button>` : ""}</div>`));
+        const ml = document.createElement("li");
+        ml.className = "mids";
+        ml.id = "m" + i;
+        mids.forEach((nm) => {
+          const others = [...STATIONS_MAP[nm].lines].filter((l) => l !== leg.line).map((l) => badgeHtml(l, true)).join("");
+          ml.appendChild(row("mid", col, col, `<div class="nm"><span>${nm}</span>${others}</div>`));
+        });
+        ol.appendChild(ml);
+
+        if (i < route.legs.length - 1) {
+          const t = route.transfers[i];
+          ol.appendChild(row("big xf", col, getLineColor(route.legs[i + 1].line),
+            `<div class="nm">${stn(t.station)}</div><button type="button" class="xfer" data-i="${i}"><span class="xl">${badgeHtml(t.fromLine, true)}<span>→</span>${badgeHtml(t.toLine, true)}</span><span class="xt">도보 약 ${t.walkMin}분, 빠른 문 ${t.fastDoor}</span><span class="xg">환승 안내</span></button>`));
+        } else {
+          ol.appendChild(row("big end", col, null, `<div class="nm">${stn(route.end)}</div><div class="sub">도착</div>`));
+        }
+      });
+
+      ol.onclick = (e) => {
+        const x = e.target.closest(".xfer");
+        if (x) return openNavScreen(+x.dataset.i);
+        const t = e.target.closest(".tg");
+        if (t) {
+          const m = document.getElementById(t.dataset.t);
+          const open = m.classList.toggle("open");
+          t.textContent = open ? "경유역 접기" : `경유역 ${m.children.length}곳 보기`;
+        }
+      };
+
+      applyMap();
+      if (route.transfers.length > 0) {
+        primaryNavStartBtn.classList.remove("hidden");
+        primaryNavStartBtn.textContent = `${stn(route.transfers[0].station)} 환승 안내 시작`;
+      } else {
+        primaryNavStartBtn.classList.add("hidden");
+      }
+    }
+
+    function openNavScreen(transferIdx = 0) {
+      if (!state.currentRoute || state.currentRoute.transfers.length === 0) return;
+      state.activeTransferIdx = transferIdx;
+      state.currentStepIdx = 0;
+      document.getElementById("navActiveArea").classList.remove("hidden");
+      document.getElementById("navCompleteArea").classList.add("hidden");
+      renderNavStep();
+      showScreen("nav");
+    }
+
+    function renderNavStep() {
+      const t = state.currentRoute.transfers[state.activeTransferIdx];
+      const steps = t.steps, idx = state.currentStepIdx, step = steps[idx], total = steps.length;
+      const c = getLineColor(t.toLine);
+      document.getElementById("navStepCounter").textContent = `${idx + 1} / ${total}`;
+      document.getElementById("navProgressFill").style.width = `${((idx + 1) / total) * 100}%`;
+      document.getElementById("navStationHeader").innerHTML = `<b>${stn(t.station)}</b>${badgeHtml(t.fromLine, true)}<span>→</span>${badgeHtml(t.toLine, true)}`;
+      const ic = document.getElementById("navIcon");
+      ic.textContent = idx + 1;
+      ic.style.background = c;
+      ic.style.color = textOn(c);
+      document.getElementById("navStepLabel").textContent = t.isCustom ? "이 역 전용 안내" : "표준 안내";
+      document.getElementById("navStepTitle").textContent = step.title;
+      document.getElementById("navStepDesc").textContent = step.desc;
+      document.getElementById("navStepTip").textContent = step.tip;
+
+      const mini = document.getElementById("navMiniList");
+      mini.innerHTML = "";
+      steps.forEach((s, i) => {
+        const el = document.createElement("button");
+        el.type = "button";
+        el.className = "mi " + (i === idx ? "cur" : i < idx ? "done" : "");
+        el.innerHTML = `<span class="mn">${i < idx ? "✓" : i + 1}</span><span>${s.title}</span>`;
+        el.addEventListener("click", () => { state.currentStepIdx = i; renderNavStep(); });
+        mini.appendChild(el);
+      });
+      prevStepBtn.disabled = idx === 0;
+      nextStepBtn.textContent = idx === total - 1 ? "환승 완료" : "다음 단계";
+    }
+
+    function showNavComplete() {
+      const t = state.currentRoute.transfers[state.activeTransferIdx];
+      document.getElementById("navActiveArea").classList.add("hidden");
+      document.getElementById("navCompleteArea").classList.remove("hidden");
+      document.getElementById("navProgressFill").style.width = "100%";
+      document.getElementById("navStepCounter").textContent = "완료";
+      document.getElementById("completeDesc").textContent = `${stn(t.station)}에서 ${t.toLine}(${t.nextDirection}) 승강장까지 안내를 마쳤어요.`;
+      document.getElementById("completeSummaryBox").textContent = `최종 목적지는 ${stn(state.currentRoute.end)}이에요.`;
+    }
+
+    /* ============================================================
+       8. 초기화 및 이벤트 연결
+       ============================================================ */
+    const $ = (id) => document.getElementById(id);
+    const THEME_KEY = "metro-theme";
+    const getTheme = () => { try { return localStorage.getItem(THEME_KEY) || "system"; } catch (e) { return "system"; } };
+    function applyTheme(t) {
+      const r = document.documentElement;
+      if (t === "light" || t === "dark") r.setAttribute("data-theme", t); else r.removeAttribute("data-theme");
+      const dark = t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+      document.querySelector('meta[name="theme-color"]').setAttribute("content", dark ? "#111417" : "#eceef0");
+      document.querySelectorAll("[data-th]").forEach((b) => b.classList.toggle("sel", b.dataset.th === t));
+    }
+    function setTheme(t) { try { localStorage.setItem(THEME_KEY, t); } catch (e) {} applyTheme(t); }
+
+    // 좌표가 있는 역을 기준으로, 노선 순서에 맞춰 나머지 역 위치를 추정
+    const GEO = {};
+    let geoReady = false;
+    function buildGeo() {
+      Object.assign(GEO, STATION_COORDS);
+      for (let p = 0; p < 3; p++) Object.values(LINE_SEQUENCES).forEach((seq) => {
+        const kn = [];
+        seq.forEach((n, i) => { if (GEO[n]) kn.push(i); });
+        if (!kn.length) return;
+        const put = (i, pt) => { if (!GEO[seq[i]]) GEO[seq[i]] = pt; };
+        for (let a = 0; a + 1 < kn.length; a++) {
+          const i = kn[a], j = kn[a + 1], A = GEO[seq[i]], B = GEO[seq[j]];
+          for (let k = i + 1; k < j; k++) { const t = (k - i) / (j - i); put(k, [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]); }
+        }
+        const step = (i, j) => {
+          const A = GEO[seq[i]], B = GEO[seq[j]], g = j - i, v = [(B[0] - A[0]) / g, (B[1] - A[1]) / g];
+          const c = Math.min(1, 0.03 / (Math.hypot(v[0], v[1]) || 1));
+          return [v[0] * c, v[1] * c];
+        };
+        const f = kn[0], l = kn[kn.length - 1];
+        const s0 = kn.length > 1 ? step(f, kn[1]) : [0.004, 0], s1 = kn.length > 1 ? step(kn[kn.length - 2], l) : [0.004, 0];
+        for (let k = f - 1; k >= 0; k--) put(k, [GEO[seq[k + 1]][0] - s0[0], GEO[seq[k + 1]][1] - s0[1]]);
+        for (let k = l + 1; k < seq.length; k++) put(k, [GEO[seq[k - 1]][0] + s1[0], GEO[seq[k - 1]][1] + s1[1]]);
+      });
+      geoReady = true;
+    }
+
+    function renderMap(route) {
+      if (!geoReady) buildGeo();
+      const box = $("mapBox"), W = box.clientWidth || 360, pad = 46;
+      const flat = route.legs.flatMap((l) => l.stations.map((n) => GEO[n] || [37.55, 126.98]));
+      const kx = Math.cos((flat[0][0] * Math.PI) / 180);
+      const xs = flat.map((c) => c[1] * kx), ys = flat.map((c) => -c[0]);
+      const x0 = Math.min(...xs), y0 = Math.min(...ys);
+      const dx = Math.max(...xs) - x0 || 1e-4, dy = Math.max(...ys) - y0 || 1e-4;
+      const H = Math.round(Math.max(320, Math.min(540, (W - 2 * pad) * (dy / dx) + 2 * pad)));
+      const sc = Math.min((W - 2 * pad) / dx, (H - 2 * pad) / dy);
+      const ox = (W - dx * sc) / 2, oy = (H - dy * sc) / 2;
+      const P = xs.map((x, i) => [ox + (x - x0) * sc, oy + (ys[i] - y0) * sc]);
+      const f1 = (v) => v.toFixed(1);
+      const lab = (x, y, t) => `<text x="${f1(x > W * 0.6 ? x - 12 : x + 12)}" y="${f1(y + 4)}" text-anchor="${x > W * 0.6 ? "end" : "start"}">${t}</text>`;
+      const tag = (x, y, t, bg, fg = "#fff") => { x = Math.min(W - 20, Math.max(20, x)); return `<g class="tg2"><rect x="${f1(x - 18)}" y="${f1(y - 9)}" width="36" height="18" rx="9" fill="${bg}"/><text x="${f1(x)}" y="${f1(y + 3.5)}" text-anchor="middle" style="fill:${fg}">${t}</text></g>`; };
+      let lines = "", arrows = "", dots = "", pills = "", labels = "", tags = "", k = 0;
+      const placed = [], mids = [];
+      const free = (x, y) => placed.every((q) => Math.hypot(q[0] - x, q[1] - y) > 36);
+
+      route.legs.forEach((leg, li) => {
+        const n = leg.stations.length, pts = P.slice(k, k + n), col = getLineColor(leg.line), ink = textOn(col);
+        const pd = pts.map((p) => f1(p[0]) + "," + f1(p[1])).join(" ");
+        lines += `<polyline points="${pd}" class="cs" stroke-width="15"/><polyline points="${pd}" class="ln" stroke="${col}" stroke-width="9"/>`;
+        let tr = 0, nx = 22;
+        for (let i = 0; i + 1 < pts.length; i++) {
+          const [x1, y1] = pts[i], [x2, y2] = pts[i + 1], d = Math.hypot(x2 - x1, y2 - y1), a = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+          for (; nx <= tr + d; nx += 40) {
+            const t = (nx - tr) / d;
+            arrows += `<path transform="translate(${f1(x1 + (x2 - x1) * t)} ${f1(y1 + (y2 - y1) * t)}) rotate(${f1(a)})" d="M-2.5-3.5L2 0L-2.5 3.5" fill="none" stroke="${ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+          }
+          tr += d;
+        }
+        leg.stations.slice(1, -1).forEach((nm, i) => mids.push([pts[i + 1], nm, col]));
+        const m = Math.floor((n - 1) / 2), mx = (pts[m][0] + pts[m + 1][0]) / 2, my = (pts[m][1] + pts[m + 1][1]) / 2;
+        const txt = `${leg.line} ${Math.max(1, n - 1)}개 역`, w = txt.length * 10 + 14;
+        pills += `<g class="tg2"><rect x="${f1(mx - w / 2)}" y="${f1(my - 10)}" width="${w}" height="20" rx="10" fill="${col}" style="stroke:var(--case);stroke-width:2"/><text x="${f1(mx)}" y="${f1(my + 3.5)}" text-anchor="middle" style="fill:${ink}">${txt}</text></g>`;
+        placed.push([mx, my]);
+        if (li < route.legs.length - 1) {
+          const q = pts[n - 1];
+          dots += `<circle cx="${f1(q[0])}" cy="${f1(q[1])}" r="8" style="fill:var(--sf);stroke:var(--ink);stroke-width:3.5"/>`;
+          labels += lab(q[0], q[1], leg.stations[n - 1]);
+          placed.push(q);
+        }
+        k += n;
+      });
+      const s = P[0], e = P[P.length - 1];
+      dots += `<circle cx="${f1(s[0])}" cy="${f1(s[1])}" r="9" fill="#2b6cf0" style="stroke:var(--case);stroke-width:3"/>`;
+      dots += `<g transform="translate(${f1(e[0])} ${f1(e[1])})"><path d="M0 0C-9-12-12-18-12-23a12 12 0 1 1 24 0C12-18 9-12 0 0Z" fill="#e5322d" style="stroke:var(--case);stroke-width:2"/><circle cy="-23" r="4.5" fill="#fff"/></g>`;
+      labels += lab(s[0], s[1], route.start) + lab(e[0], e[1] - 12, route.end);
+      tags += tag(s[0], s[1] - 24, "출발", "#2b6cf0") + tag(e[0], e[1] - 50, "도착", "#e5322d");
+      placed.push(s, [e[0], e[1] - 12]);
+      mids.forEach(([p, nm, col]) => {
+        dots += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="4.5" style="fill:var(--sf);stroke:${col};stroke-width:2.5"/>`;
+        if (free(p[0], p[1])) { labels += lab(p[0], p[1], nm); placed.push(p); }
+      });
+      box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="경로 노선도"><defs><pattern id="gr" width="34" height="34" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)"><path d="M34 0H0V34" class="gp"/></pattern></defs><rect width="${W}" height="${H}" fill="url(#gr)"/>${lines}${arrows}${dots}${pills}${labels}${tags}</svg>`;
+    }
+
+    function applyMap() {
+      $("mapBox").classList.toggle("hidden", !state.mapOpen);
+      $("mapNote").classList.toggle("hidden", !state.mapOpen);
+      $("mapToggleBtn").textContent = state.mapOpen ? "노선도 닫기" : "노선도 보기";
+      if (state.mapOpen && state.currentRoute) renderMap(state.currentRoute);
+    }
+
+    function initExtras() {
+      applyTheme(getTheme());
+      matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => applyTheme(getTheme()));
+      document.querySelectorAll("[data-th]").forEach((b) => b.addEventListener("click", () => setTheme(b.dataset.th)));
+      $("settingsBtn").addEventListener("click", () => showScreen("settings"));
+      $("mapToggleBtn").addEventListener("click", () => { state.mapOpen = !state.mapOpen; applyMap(); });
+      let rt;
+      addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => state.mapOpen && applyMap(), 150); });
+      ["gesturestart", "gesturechange", "gestureend"].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault()));
+      document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+    }
+
+    function init() {
+      document.getElementById("lineCountLabel").textContent = `지원 노선 ${UNIQUE_LINES.length}개, 역 ${ALL_STATIONS.length}곳`;
+      setupAutocomplete(startInput, startDropdown, clearStartBtn);
+      setupAutocomplete(endInput, endDropdown, clearEndBtn);
+      startInput.value = "계양";
+      endInput.value = "강남";
+      syncClear(startInput, clearStartBtn);
+      syncClear(endInput, clearEndBtn);
+
+      const quick = document.getElementById("quickChips");
+      QUICK_ROUTES.forEach((item) => {
+        const r = findBestRoute(item.start, item.end, "minTransfer");
+        const b = document.createElement("button");
+        b.type = "button";
+        b.innerHTML = `<span>${item.start} → ${item.end}</span><small>${r ? (r.transfers.length ? `환승 ${r.transfers.length}회` : "직통") + `, 약 ${r.totalMinutes}분` : ""}</small>`;
+        b.addEventListener("click", () => {
+          startInput.value = item.start;
+          endInput.value = item.end;
+          syncClear(startInput, clearStartBtn);
+          syncClear(endInput, clearEndBtn);
+          runSearch();
+        });
+        quick.appendChild(b);
+      });
+
+      const lo = document.getElementById("lineOverview");
+      UNIQUE_LINES.forEach((l) => {
+        const sp = document.createElement("span");
+        sp.innerHTML = `<i style="background:${getLineColor(l)}"></i>${l}`;
+        lo.appendChild(sp);
+      });
+
+      document.getElementById("modeMinTransfer").addEventListener("click", () => setMode("minTransfer", false));
+      document.getElementById("modeShortest").addEventListener("click", () => setMode("shortest", false));
+      document.getElementById("sumModeMinTransfer").addEventListener("click", () => setMode("minTransfer", true));
+      document.getElementById("sumModeShortest").addEventListener("click", () => setMode("shortest", true));
+
+      swapBtn.addEventListener("click", () => {
+        [startInput.value, endInput.value] = [endInput.value, startInput.value];
+        syncClear(startInput, clearStartBtn);
+        syncClear(endInput, clearEndBtn);
+      });
+      gpsBtn.addEventListener("click", handleGps);
+      findRouteBtn.addEventListener("click", runSearch);
+      primaryNavStartBtn.addEventListener("click", () => openNavScreen(0));
+      prevStepBtn.addEventListener("click", () => { if (state.currentStepIdx > 0) { state.currentStepIdx--; renderNavStep(); } });
+      nextStepBtn.addEventListener("click", () => {
+        const total = state.currentRoute.transfers[state.activeTransferIdx].steps.length;
+        if (state.currentStepIdx < total - 1) { state.currentStepIdx++; renderNavStep(); } else showNavComplete();
+      });
+      [brandHomeBtn, headerBackBtn, backToSearchBtn, restartRouteBtn].forEach((b) => b.addEventListener("click", () => showScreen("search")));
+      backToSummaryBtn.addEventListener("click", () => showScreen("summary"));
+      initExtras();
+      reviewNavBtn.addEventListener("click", () => openNavScreen(state.activeTransferIdx));
+    }
+
+    init();
+  </script>
+</body>
+</html>
