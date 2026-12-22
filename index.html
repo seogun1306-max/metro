@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>수도권 지하철 환승지도</title>
-  <meta name="description" content="수도권 지하철 환승 경로 검색. 초성 검색, 노선도 보기, 환승 안내." />
+  <meta name="description" content="수도권 지하철 환승 경로 검색. 초성 검색, 노선도 보기, 환승 안내, 실시간 열차 위치." />
   <meta name="theme-color" content="#eceef0" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -24,7 +24,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 "IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
-.app{max-width:440px;margin:0 auto;padding:0 18px 56px}
+.app{max-width:440px;margin:0 auto;padding:0 18px calc(86px + env(safe-area-inset-bottom,0px))}
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);display:flex;justify-content:space-between;align-items:center;padding:14px 0 10px}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
@@ -94,7 +94,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .mi.cur{color:var(--ink);font-weight:700}.mi.done{color:var(--ink)}
 .mn{width:20px;height:20px;border-radius:50%;border:1.5px solid currentColor;font-size:11px;display:flex;align-items:center;justify-content:center;flex:none}
 .pn{display:grid;grid-template-columns:1fr 1.6fr;gap:8px}.pn .go,.pn .alt{margin-top:0}
-.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);font-size:13px;padding:10px 16px;border-radius:5px;opacity:0;pointer-events:none;transition:.25s;max-width:calc(100% - 32px);z-index:50}
+.toast{position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);font-size:13px;padding:10px 16px;border-radius:5px;opacity:0;pointer-events:none;transition:.25s;max-width:calc(100% - 32px);z-index:50}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 @keyframes draw{from{transform:scaleY(0)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -130,6 +130,27 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 .station-pills{display:flex;flex-wrap:wrap;gap:6px}
 .station-pill{padding:5px 8px;border:1px solid var(--rule);border-radius:4px;background:var(--soft);font-size:12px;color:var(--ink)}
 .station-pill.transfer{border-color:var(--line-color);font-weight:700}
+
+/* 하단 언더바 (탭 내비게이션) */
+.bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--sf);border-top:1px solid var(--rule);padding:6px 12px calc(6px + env(safe-area-inset-bottom,0px))}
+.bottom-nav-inner{max-width:440px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.nav-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:none;padding:6px 4px;border-radius:6px;color:var(--mute);font-size:11px;font-weight:500}
+.nav-tab svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nav-tab.active{color:var(--ink);font-weight:700;background:var(--soft)}
+
+/* 실시간 위치 화면 */
+.live-panel{background:var(--sf);border:1px solid var(--rule);border-radius:6px;padding:14px;margin-top:12px}
+.live-row{display:flex;gap:8px;align-items:center}
+.live-row select,.live-row input{flex:1;height:40px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--ink);padding:0 10px;font:inherit;font-size:14px}
+.live-btn{height:40px;padding:0 14px;border-radius:5px;border:1px solid var(--btn);background:var(--btn);color:var(--bt);font-size:13px;font-weight:700;white-space:nowrap}
+.live-btn.sub{background:none;color:var(--ink);border-color:var(--rule)}
+.live-meta{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px;color:var(--mute)}
+.live-list{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.live-item{background:var(--sf);border:1px solid var(--rule);border-radius:6px;padding:12px;display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}
+.live-item strong{font-size:15px}
+.live-item small{color:var(--mute);font-size:12px;grid-column:1}
+.live-badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:10px;background:var(--soft);color:var(--ink);white-space:nowrap}
+.live-empty{padding:24px 12px;text-align:center;color:var(--mute);font-size:13px;background:var(--sf);border:1px dashed var(--rule);border-radius:6px;margin-top:14px}
   </style>
 </head>
 <body>
@@ -167,6 +188,25 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
       </div>
       <div class="sec"><h3>자주 찾는 경로</h3><div class="quick" id="quickChips"></div></div>
       <div class="sec"><h3 id="lineCountLabel">지원 노선</h3><div class="lines" id="lineOverview"></div></div>
+    </section>
+
+    <section class="screen" id="screen-live">
+      <h1 class="h1">실시간 열차 위치</h1>
+      <p class="hint">철도 API를 연결해 호선별 열차의 현재 위치를 실시간으로 확인해요.</p>
+      <div class="live-panel">
+        <div class="live-row">
+          <select id="liveLineSelect" aria-label="노선 선택"></select>
+          <button type="button" class="live-btn" id="liveRefreshBtn">새로고침</button>
+        </div>
+        <div class="live-meta">
+          <span id="liveStatusText">노선을 선택하고 새로고침을 눌러주세요.</span>
+          <label style="display:flex;align-items:center;gap:4px;cursor:pointer">
+            <input type="checkbox" id="liveAutoToggle" /> 30초 자동
+          </label>
+        </div>
+      </div>
+      <ul class="live-list" id="liveTrainList"></ul>
+      <div class="live-empty" id="liveEmptyBox">아직 불러온 실시간 열차 정보가 없어요.</div>
     </section>
 
     <section class="screen" id="screen-summary">
@@ -244,6 +284,29 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
       </div>
     </section>
   </div>
+
+  <!-- 하단 고정 언더바 -->
+  <nav class="bottom-nav" aria-label="하단 메뉴">
+    <div class="bottom-nav-inner">
+      <button type="button" class="nav-tab active" data-tab="search">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+        <span>경로 검색</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="live">
+        <svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="13" rx="3"></rect><path d="M5 11h14M9 17l-2 3M15 17l2 3"></path><circle cx="9" cy="14" r=".8"></circle><circle cx="15" cy="14" r=".8"></circle></svg>
+        <span>실시간 위치</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="lineMap">
+        <svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2V6z"></path><path d="M9 4v14M15 6v14"></path></svg>
+        <span>노선도</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1-1.8 1.8-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V20h-2.5v-.2a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1-1.8-1.8.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H4v-2.5h.2a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1 1.8-1.8.1.1a1.6 1.6 0 0 0 1.8.3 1.6 1.6 0 0 0 1-1.5V4h2.5v.2a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1 1.8 1.8-.1.1a1.6 1.6 0 0 0-.3 1.8 1.6 1.6 0 0 0 1.5 1H20v2.5h-.2a1.6 1.6 0 0 0-1.5 1z"></path></svg>
+        <span>설정</span>
+      </button>
+    </div>
+  </nav>
+
   <div class="toast" id="toast"></div>
 
   <script>
@@ -338,7 +401,6 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
         "계양", "귤현", "박촌", "임학", "계산", "경인교대입구", "작전", "갈산", "부평구청", "부평시장", "부평", "동수", "부평삼거리", "간석오거리", "인천시청", "예술회관", "인천터미널", "문학경기장", "선학", "신연수", "원인재", "동춘", "동막", "캠퍼스타운", "테크노파크", "지식정보단지", "인천대입구", "센트럴파크", "국제업무지구", "송도달빛축제공원"
       ],
       // 인천1호선 검단연장선 (계양 ~ 아라 ~ 신검단중앙 ~ 검단호수공원)
-      // 계양역을 공통 환승점으로 연결하며, 기존 본선과 검단연장선을 잘못 직결하지 않습니다.
       "인천1호선_검단연장선": ["계양", "아라", "신검단중앙", "검단호수공원"],
 
       // 인천2호선 (검단오류 ~ 운연 전 역)
@@ -797,6 +859,7 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 
     const screens = {
       search: document.getElementById("screen-search"),
+      live: document.getElementById("screen-live"),
       summary: document.getElementById("screen-summary"),
       nav: document.getElementById("screen-nav"),
       lineMap: document.getElementById("screen-lineMap"),
@@ -832,11 +895,19 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
       toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
     }
 
+    function updateBottomNav(screenName) {
+      const activeTab = (screenName === "summary" || screenName === "nav") ? "search" : screenName;
+      document.querySelectorAll(".nav-tab").forEach((tab) => {
+        tab.classList.toggle("active", tab.dataset.tab === activeTab);
+      });
+    }
+
     function showScreen(name) {
       Object.values(screens).forEach((s) => s.classList.remove("active"));
       screens[name].classList.add("active");
       headerBackBtn.classList.toggle("hidden", name === "search");
       headerBackBtn.textContent = name === "lineMap" ? "노선 목록" : "처음으로";
+      updateBottomNav(name);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -1362,8 +1433,6 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
         return;
       }
 
-      // 본선과 지선/연장 구간을 하나의 연결된 노선도로 배치합니다.
-      // 공통 역은 같은 좌표를 사용해 갈라지는 지점이 실제로 이어져 보이게 합니다.
       const stationGap = 88;
       const left = 64;
       const baseY = 174;
@@ -1375,7 +1444,6 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;"
       })[ch]);
 
-      // 가장 기본이 되는 노선부터 한 줄로 배치합니다.
       const primary = routes[0];
       const primaryPoints = primary.stations.map((name, index) => {
         const point = [left + index * stationGap, baseY];
@@ -1388,8 +1456,6 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
       let maxY = baseY;
       let minX = left;
 
-      // 나머지 구간은 공통 역에 연결합니다. 공통 역이 하나면 가지 노선으로,
-      // 두 개 이상이면 두 공통 역 사이에 역을 나눠 배치해 연결합니다.
       routes.slice(1).forEach((route, routeIndex) => {
         const points = new Array(route.stations.length);
         const anchors = [];
@@ -1399,8 +1465,6 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 
         const laneY = baseY + (routeIndex + 1) * laneGap;
         if (anchors.length === 0) {
-          // 데이터상 아직 다른 구간과 직접 이어지지 않는 구간도
-          // 같은 노선도 안에 함께 표시합니다.
           route.stations.forEach((name, index) => {
             const point = [left + index * stationGap, laneY];
             points[index] = point;
@@ -1417,7 +1481,6 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
             if (!stationCoords.has(name)) stationCoords.set(name, point);
           });
         } else {
-          // 이미 배치된 공통 역들을 고정점으로 삼아 그 사이 구간을 연결합니다.
           anchors.forEach((index) => {
             points[index] = stationCoords.get(route.stations[index]);
           });
@@ -1450,7 +1513,6 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
           }
         }
 
-        // 각 역의 좌표가 모두 채워졌는지 확인하고 노선 전체 크기를 계산합니다.
         points.forEach((point, index) => {
           if (!point) {
             const fallback = [left + index * stationGap, laneY];
@@ -1464,7 +1526,6 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
         maxY = Math.max(maxY, ...points.map((point) => point[1]));
       });
 
-      // 본선/연장선 제목으로 나누지 않고, 같은 SVG 안에 연결된 한 장의 노선도로 출력합니다.
       const width = Math.max(360, maxX - minX + 48);
       const height = maxY + 92;
       let paths = "";
@@ -1497,7 +1558,6 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
       box.style.setProperty("--line-color", color);
       box.scrollLeft = 0;
 
-      // 목록도 본선/지선별로 쪼개지 않고, 중복 역을 제거한 전체 역 목록으로 합칩니다.
       const list = $("lineStationList");
       list.style.setProperty("--line-color", color);
       list.innerHTML = "";
@@ -1526,6 +1586,91 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
       if (state.mapOpen && state.currentRoute) renderMap(state.currentRoute);
     }
 
+    /* ============================================================
+       9. 실시간 열차 위치 (국토교통부 / 공공데이터포털 API)
+       ============================================================ */
+    const MOLIT_API_KEY = "여기에_국토교통부_API_인증키_입력";
+    const MOLIT_API_ENDPOINT = "https://apis.data.go.kr/1613000/TrainInfoService/getStrtpntAlocFndTrainInfo";
+    const LIVE_TRAIN_STATUS = { "0": "진입", "1": "도착", "2": "출발", "3": "전역 출발" };
+    let liveAutoTimer = null;
+
+    function initLiveScreen() {
+      const sel = $("liveLineSelect");
+      UNIQUE_LINES.forEach((line) => {
+        const opt = document.createElement("option");
+        opt.value = line;
+        opt.textContent = line;
+        sel.appendChild(opt);
+      });
+
+      $("liveRefreshBtn").addEventListener("click", fetchLivePositions);
+      sel.addEventListener("change", () => {
+        if (MOLIT_API_KEY && MOLIT_API_KEY !== "여기에_국토교통부_API_인증키_입력") {
+          fetchLivePositions();
+        }
+      });
+      $("liveAutoToggle").addEventListener("change", (e) => {
+        clearInterval(liveAutoTimer);
+        if (e.target.checked) {
+          fetchLivePositions();
+          liveAutoTimer = setInterval(fetchLivePositions, 30000);
+        }
+      });
+    }
+
+    async function fetchLivePositions() {
+      const line = $("liveLineSelect").value;
+      const apiKey = MOLIT_API_KEY;
+      const statusEl = $("liveStatusText");
+      const listEl = $("liveTrainList");
+      const emptyEl = $("liveEmptyBox");
+
+      if (!apiKey || apiKey === "여기에_국토교통부_API_인증키_입력") {
+        statusEl.textContent = "코드의 MOLIT_API_KEY 상수에 인증키를 설정해 주세요.";
+        showToast("API 키가 설정되지 않았어요.");
+        return;
+      }
+
+      statusEl.textContent = `${line} 실시간 위치 조회 중…`;
+      try {
+        const url = `${MOLIT_API_ENDPOINT}?serviceKey=${encodeURIComponent(apiKey)}&_type=json&line=${encodeURIComponent(line)}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const rows = Array.isArray(data.realtimePositionList)
+          ? data.realtimePositionList
+          : (Array.isArray(data?.response?.body?.items?.item) ? data.response.body.items.item : []);
+
+        listEl.innerHTML = "";
+        if (!rows.length) {
+          emptyEl.textContent = `${line}의 현재 운행 중인 열차 정보가 없어요.`;
+          emptyEl.classList.remove("hidden");
+          statusEl.textContent = `조회 완료 · 0대`;
+          return;
+        }
+
+        emptyEl.classList.add("hidden");
+        rows.forEach((row) => {
+          const li = document.createElement("li");
+          li.className = "live-item";
+          const dir = row.updnLine === "0" ? "상행/내선" : "하행/외선";
+          const sttus = LIVE_TRAIN_STATUS[String(row.trainSttus)] || "운행중";
+          const dest = row.statnTnm ? `${row.statnTnm}행` : (row.arrplacename ? `${row.arrplacename}행` : "");
+          const stationName = row.statnNm || row.depplacename || "-";
+          const trainNo = row.trainNo || row.trainno || "-";
+          li.innerHTML = `<strong>${stationName}역 · ${sttus}</strong><span class="live-badge">${dir}${row.directAt === "1" ? " · 급행" : ""}</span><small>열차 ${trainNo} ${dest ? "· " + dest : ""}</small>`;
+          listEl.appendChild(li);
+        });
+        const now = new Date();
+        statusEl.textContent = `${now.toLocaleTimeString("ko-KR")} 기준 · ${rows.length}대 운행 중`;
+      } catch (err) {
+        listEl.innerHTML = "";
+        emptyEl.textContent = "데이터를 불러오지 못했어요. API 키 또는 네트워크를 확인해 주세요.";
+        emptyEl.classList.remove("hidden");
+        statusEl.textContent = `오류: ${err.message}`;
+      }
+    }
+
     function initExtras() {
       applyTheme(getTheme());
       matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => applyTheme(getTheme()));
@@ -1533,6 +1678,17 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
       $("settingsBtn").addEventListener("click", () => showScreen("settings"));
       $("mapToggleBtn").addEventListener("click", () => { state.mapOpen = !state.mapOpen; applyMap(); });
       $("lineMapBackBtn").addEventListener("click", () => showScreen("search"));
+      document.querySelectorAll(".nav-tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          const target = tab.dataset.tab;
+          if (target === "lineMap") {
+            openLineMap(state.currentLine || UNIQUE_LINES[0]);
+          } else {
+            showScreen(target);
+          }
+        });
+      });
+      initLiveScreen();
       let rt;
       addEventListener("resize", () => {
         clearTimeout(rt);
